@@ -1,0 +1,3691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="canopy">
+  <title>Fazenda Carequinha de Jesus — Gestão Pecuária</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (earth strata - Canopy) */
+      --background: #faf6ef;
+      --surface-container-low: #f0eae0;
+      --surface-container: #e8e0d2;
+      --surface-container-high: #ddd3c2;
+
+      /* Ink */
+      --on-surface: #2a302b;
+      --on-surface-variant: #4a524b;
+
+      /* Lines */
+      --outline: #737872;
+      --outline-variant: #cbc5b8;
+
+      /* Accents */
+      --primary: #366948;
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;
+      --on-primary-container: #1f4d30;
+      --secondary: #5c635c;
+      --tertiary: #8f5822;
+      --tertiary-container: #f2d4a7;
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --on-error: #ffffff;
+      --error-container: #f7dddd;
+      --on-error-container: #7a1d1c;
+
+      /* Data series */
+      --data-1: #366948;
+      --data-2: #8f5822;
+      --data-3: #a85438;
+      --data-4: #4b6b78;
+      --data-context: #b5b0a3;
+
+      /* Fonts */
+      --font-headline: 'Literata', serif;
+      --font-body: 'Nunito Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 1rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.06);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.09);
+      --border-soft: 1px solid rgb(203 197 184 / 0.65);
+      --focus-glow: 0 0 0 4px rgb(54 105 72 / 0.18);
+
+      /* Shared semantic & focus tokens */
+      --positive: #2d6a43;
+      --warning: #9a6016;
+      --focus: #366948;
+
+      /* Dashboard type scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-glow);
+    }
+
+    /* Header & Toolbar */
+    .ranch-header {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .brand-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+    }
+
+    .brand-subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 62ch;
+    }
+
+    .status-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-xs);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      min-height: 36px;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .status-badge.is-saving {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .status-time {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--secondary);
+    }
+
+    .header-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      border-top: var(--border-soft);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      text-decoration: none;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-ochre {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .btn-ochre:hover:not(:disabled) {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--error);
+      padding: 0 var(--space-sm);
+      min-height: 36px;
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+      padding: 0 var(--space-sm);
+      min-height: 36px;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    /* Inline Notification Toast */
+    .toast-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+      font-size: 0.875rem;
+      box-shadow: var(--shadow-soft);
+    }
+    .toast-banner.is-visible { display: flex; }
+    .toast-banner.is-error {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+    .toast-banner.is-warning {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      padding: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border: 0;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .nav-tab svg { width: 17px; height: 17px; }
+    .nav-tab:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .nav-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .tab-count {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .nav-tab.is-active .tab-count {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Tab Panels */
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-lg);
+      animation: panelFade var(--dur-short) var(--ease-out);
+    }
+    .tab-panel.is-active { display: flex; }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+
+    .section-desc {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      max-width: 65ch;
+    }
+
+    /* Canopy Almanac Phenology Strip */
+    .season-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .season-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .season-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+    }
+
+    .season-caption {
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+
+    .season-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .season-cell {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      font-weight: 500;
+    }
+    .season-cell.is-prep {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-weight: 700;
+    }
+    .season-cell.is-peak {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+    .card.is-interactive {
+      box-shadow: var(--shadow-soft);
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .card.is-interactive:hover {
+      box-shadow: var(--shadow-soft-hover);
+    }
+    .card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-lg);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .card.is-leaf-highlight .kpi-label {
+      color: var(--on-primary-container);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+      font-weight: 600;
+      line-height: 1.15;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-surface);
+    }
+    .card.is-leaf-highlight .kpi-value {
+      color: var(--on-primary-container);
+    }
+    .kpi-value.is-negative { color: var(--error); }
+
+    .kpi-caption {
+      font-size: 0.8125rem;
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+    .card.is-leaf-highlight .kpi-caption {
+      color: var(--on-primary-container);
+      opacity: 0.9;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .chart-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .chart-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .chart-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+
+    .chart-box {
+      position: relative;
+      min-height: 290px;
+      height: 290px;
+      width: 100%;
+    }
+
+    .chart-empty-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: var(--space-lg);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      gap: var(--space-xs);
+    }
+    .chart-empty-overlay.is-hidden { display: none; }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .form-section-label {
+      grid-column: 1 / -1;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      padding-top: var(--space-sm);
+      border-top: var(--border-soft);
+      margin-top: var(--space-xs);
+    }
+    .form-section-label:first-child {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field.is-wide {
+      grid-column: span 2;
+    }
+
+    .field label {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+
+    .field input,
+    .field select {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--background);
+      border: var(--border-soft);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      width: 100%;
+    }
+    .field select {
+      padding-right: var(--space-xl);
+    }
+    .field input::placeholder {
+      color: var(--outline);
+    }
+
+    .calc-preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      margin-top: var(--space-md);
+    }
+
+    .calc-preview-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .calc-preview-item .lbl {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .calc-preview-item .val {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .form-error {
+      color: var(--error);
+      font-size: 0.875rem;
+      font-weight: 700;
+      margin-top: var(--space-sm);
+      display: none;
+    }
+    .form-error.is-visible { display: block; }
+
+    /* Feed Name Chips & Manager */
+    .feed-manager {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .feed-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .feed-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .feed-chip-input {
+      background: var(--background);
+      border: var(--border-soft);
+      border-radius: var(--rounded);
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      min-height: 32px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-md);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--rounded);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      background: var(--surface-container);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-sm) var(--space-md);
+      white-space: nowrap;
+      border-bottom: var(--border-soft);
+    }
+
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--border-soft);
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container);
+    }
+
+    .num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      white-space: nowrap;
+    }
+
+    /* Status Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .pill-green {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .pill-ochre {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .pill-red {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+    .pill-slate {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+    }
+    .pill-btn {
+      border: 0;
+      cursor: pointer;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: var(--space-xl) var(--space-lg);
+      background: var(--background);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      gap: var(--space-sm);
+    }
+    .empty-state-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .empty-state-desc {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 50ch;
+      font-size: 0.9rem;
+    }
+
+    /* Summary Strip inside tabs */
+    .mini-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .mini-stat {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mini-stat .lbl {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .mini-stat .val {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* Print / PDF Report Layout */
+    #print-report-container { display: none; }
+
+    @media print {
+      body {
+        background: var(--background);
+        color: var(--on-surface);
+        font-size: 11pt;
+      }
+      .no-print,
+      .header-toolbar,
+      .nav-tabs,
+      .toast-banner,
+      .tab-panel {
+        display: none !important;
+      }
+      .ranch-header {
+        box-shadow: none;
+        padding: 0 0 var(--space-md) 0;
+        border-bottom: 2px solid var(--on-surface);
+        border-radius: 0;
+      }
+      #print-report-container {
+        display: block !important;
+      }
+      .print-section {
+        margin-top: var(--space-lg);
+        page-break-inside: avoid;
+      }
+      .print-section h2 {
+        font-family: var(--font-headline);
+        font-size: 13pt;
+        border-bottom: 1px solid var(--outline-variant);
+        padding-bottom: 4px;
+        margin-bottom: 8px;
+      }
+      .print-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .print-kpi {
+        border: 1px solid var(--outline-variant);
+        padding: 8px;
+        border-radius: 6px;
+      }
+      .print-kpi .lbl {
+        font-family: var(--font-label);
+        font-size: 7.5pt;
+        text-transform: uppercase;
+        color: var(--secondary);
+      }
+      .print-kpi .val {
+        font-family: var(--font-headline);
+        font-size: 12pt;
+        font-weight: 600;
+      }
+      table { font-size: 8.5pt; }
+      th, td { padding: 4px 6px; }
+    }
+
+    /* Mobile Responsive Breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .ranch-header, .card {
+        padding: var(--space-md);
+      }
+      .status-wrap {
+        align-items: flex-start;
+      }
+      .field.is-wide {
+        grid-column: span 1;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-toolbar .btn {
+        flex: 1 1 calc(50% - var(--space-sm));
+      }
+      .nav-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+      }
+      .nav-tab {
+        white-space: nowrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- HEADER & TOOLBAR -->
+    <header class="ranch-header">
+      <div class="header-top">
+        <div class="brand-block">
+          <span class="brand-kicker">Gestão Pecuária Integrada</span>
+          <h1 class="brand-title">Fazenda Carequinha de Jesus</h1>
+          <p class="brand-subtitle">
+            Controle de rebanho, ganho médio diário (GMD), custos de ração, despesas gerais e negociações com cálculo por arroba.
+          </p>
+        </div>
+
+        <div class="status-wrap">
+          <div id="save-status-badge" class="status-badge" role="status" aria-live="polite">
+            <span id="save-status-text">🟢 Dados Salvos</span>
+          </div>
+          <span id="save-status-time" class="status-time">Aguardando primeiro registro</span>
+        </div>
+      </div>
+
+      <div class="header-toolbar no-print">
+        <button type="button" class="btn btn-primary" id="btn-save-now" onclick="handleManualSave()">
+          <i data-lucide="save" aria-hidden="true"></i>
+          <span>Salvar Agora</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="btn-export-json" onclick="exportBackupJSON()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Exportar Backup (JSON)</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="btn-import-json" onclick="triggerImportJSON()">
+          <i data-lucide="upload" aria-hidden="true"></i>
+          <span>Importar Backup (JSON)</span>
+        </button>
+        <input type="file" id="import-json-input" class="sr-only" accept=".json,application/json" onchange="handleImportJSON(event)">
+
+        <button type="button" class="btn btn-secondary" id="btn-export-csv" onclick="exportCSV()">
+          <i data-lucide="file-spreadsheet" aria-hidden="true"></i>
+          <span>Exportar Planilha (CSV/Excel)</span>
+        </button>
+
+        <button type="button" class="btn btn-ochre" id="btn-export-pdf" onclick="generatePDFReport()">
+          <i data-lucide="printer" aria-hidden="true"></i>
+          <span>Gerar Relatório PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- INLINE NOTIFICATION -->
+    <div id="toast-banner" class="toast-banner no-print" role="status" aria-live="polite">
+      <span id="toast-message"></span>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="hideToast()">Fechar</button>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="nav-tabs no-print" aria-label="Módulos de gestão da fazenda">
+      <button type="button" class="nav-tab is-active" data-tab="dashboard" id="tab-btn-dashboard" onclick="switchTab('dashboard')">
+        <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+        <span>Painel Geral</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="cattle" id="tab-btn-cattle" onclick="switchTab('cattle')">
+        <i data-lucide="clipboard-list" aria-hidden="true"></i>
+        <span>Controle de Gado</span>
+        <span class="tab-count" id="count-cattle">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="feed" id="tab-btn-feed" onclick="switchTab('feed')">
+        <i data-lucide="wheat" aria-hidden="true"></i>
+        <span>Custos de Ração</span>
+        <span class="tab-count" id="count-feed">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="expenses" id="tab-btn-expenses" onclick="switchTab('expenses')">
+        <i data-lucide="receipt" aria-hidden="true"></i>
+        <span>Despesas da Fazenda</span>
+        <span class="tab-count" id="count-expenses">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="trades" id="tab-btn-trades" onclick="switchTab('trades')">
+        <i data-lucide="arrow-left-right" aria-hidden="true"></i>
+        <span>Compra e Venda</span>
+        <span class="tab-count" id="count-trades">0</span>
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: DASHBOARD (PAINEL GERAL)                                     -->
+    <!-- =================================================================== -->
+    <section id="panel-dashboard" class="tab-panel is-active" aria-labelledby="tab-btn-dashboard">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Painel Geral da Fazenda</h2>
+          <p class="section-desc">
+            Indicadores consolidados de rebanho, desempenho de peso, custos operacionais e resultado líquido em tempo real.
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('cattle')">
+          <i data-lucide="plus" aria-hidden="true"></i>
+          <span>Registrar Animal</span>
+        </button>
+      </div>
+
+      <!-- Canopy Almanac Strip -->
+      <div class="season-strip" aria-label="Calendário anual de movimentações registradas">
+        <div class="season-meta">
+          <span class="season-label">Calendário de Atividades</span>
+          <span class="season-caption" id="almanac-caption">Meses com registros lançados na fazenda aparecerão destacados</span>
+        </div>
+        <div class="season-cells" id="almanac-cells"></div>
+      </div>
+
+      <!-- 9 KPIs -->
+      <div class="kpi-grid">
+        <article class="card kpi-card">
+          <span class="kpi-label">Total Cabeças</span>
+          <span class="kpi-value" id="kpi-total-heads">0</span>
+          <span class="kpi-caption" id="kpi-total-heads-sub">0 ativos no rebanho</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Machos</span>
+          <span class="kpi-value" id="kpi-males">0</span>
+          <span class="kpi-caption" id="kpi-males-sub">0% dos ativos</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Fêmeas</span>
+          <span class="kpi-value" id="kpi-females">0</span>
+          <span class="kpi-caption" id="kpi-females-sub">0% dos ativos</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Média de GMD (kg/dia)</span>
+          <span class="kpi-value" id="kpi-avg-gmd">0,000 kg/dia</span>
+          <span class="kpi-caption" id="kpi-avg-gmd-sub">Ganho médio diário</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Custo Total com Ração</span>
+          <span class="kpi-value" id="kpi-feed-cost">R$ 0,00</span>
+          <span class="kpi-caption" id="kpi-feed-cost-sub">0 registros de trato</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Custo Diário / Cabeça</span>
+          <span class="kpi-value" id="kpi-feed-per-head">R$ 0,00</span>
+          <span class="kpi-caption">Média ponderada por animal</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Despesas Gerais</span>
+          <span class="kpi-value" id="kpi-general-expenses">R$ 0,00</span>
+          <span class="kpi-caption" id="kpi-general-expenses-sub">R$ 0,00 pendentes</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Faturamento Total</span>
+          <span class="kpi-value" id="kpi-revenue">R$ 0,00</span>
+          <span class="kpi-caption" id="kpi-revenue-sub">0 vendas registradas</span>
+        </article>
+
+        <article class="card kpi-card is-leaf-highlight">
+          <span class="kpi-label">Lucro Líquido</span>
+          <span class="kpi-value" id="kpi-net-profit">R$ 0,00</span>
+          <span class="kpi-caption" id="kpi-net-profit-sub">Vendas − Compras − Ração − Despesas</span>
+        </article>
+      </div>
+
+      <!-- 4 Interactive Charts -->
+      <div class="charts-grid">
+        <article class="card is-interactive chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Rebanho por Sexo</h3>
+            <span class="chart-tag">Animais Ativos</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-herd-sex"></canvas>
+            <div class="chart-empty-overlay" id="empty-chart-herd-sex">
+              <strong>Nenhum animal cadastrado</strong>
+              <span>Adicione animais em Controle de Gado para visualizar a distribuição por sexo.</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card is-interactive chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Evolução de Pesagens / GMD</h3>
+            <span class="chart-tag">Peso Inicial vs Atual &amp; GMD</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-gmd"></canvas>
+            <div class="chart-empty-overlay" id="empty-chart-gmd">
+              <strong>Sem pesagens registradas</strong>
+              <span>Registre peso inicial e atual no Controle de Gado para acompanhar o GMD.</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card is-interactive chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Custo de Ração vs Despesas Gerais</h3>
+            <span class="chart-tag">Comparativo Mensal (R$)</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-costs"></canvas>
+            <div class="chart-empty-overlay" id="empty-chart-costs">
+              <strong>Nenhum custo lançado</strong>
+              <span>Lance registros em Custos de Ração ou Despesas da Fazenda para comparar.</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card is-interactive chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Margem de Lucro por Arroba</h3>
+            <span class="chart-tag">Negociações (R$/@)</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-margin"></canvas>
+            <div class="chart-empty-overlay" id="empty-chart-margin">
+              <strong>Nenhuma negociação registrada</strong>
+              <span>Cadastre compras e vendas em Compra e Venda para analisar o valor por arroba.</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: CONTROLE DE GADO                                             -->
+    <!-- =================================================================== -->
+    <section id="panel-cattle" class="tab-panel" aria-labelledby="tab-btn-cattle">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Controle de Gado</h2>
+          <p class="section-desc">
+            Enumere os animais por brinco, acompanhe peso inicial, peso atual, ganho de peso total e cálculo automático de GMD.
+          </p>
+        </div>
+      </div>
+
+      <article class="card is-interactive">
+        <form id="cattle-form" onsubmit="saveCattleRecord(event)" novalidate>
+          <input type="hidden" id="cattle-edit-id" value="">
+          <div class="form-grid">
+            <div class="field">
+              <label for="cattle-tag">ID / Brinco *</label>
+              <input type="text" id="cattle-tag" placeholder="Ex: BR-001" required oninput="updateCattlePreview()">
+            </div>
+            <div class="field">
+              <label for="cattle-entry-date">Data de Entrada *</label>
+              <input type="date" id="cattle-entry-date" required oninput="updateCattlePreview()">
+            </div>
+            <div class="field">
+              <label for="cattle-sex">Sexo *</label>
+              <select id="cattle-sex" required>
+                <option value="Macho">Macho</option>
+                <option value="Fêmea">Fêmea</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cattle-category">Categoria *</label>
+              <select id="cattle-category" required>
+                <option value="Bezerro(a)">Bezerro(a)</option>
+                <option value="Garrote / Novilha">Garrote / Novilha</option>
+                <option value="Boi Magro">Boi Magro</option>
+                <option value="Boi Gordo">Boi Gordo</option>
+                <option value="Vaca">Vaca</option>
+                <option value="Touro">Touro</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cattle-initial-weight">Peso Inicial (kg) *</label>
+              <input type="number" id="cattle-initial-weight" step="0.1" min="0" placeholder="0,0" required oninput="updateCattlePreview()">
+            </div>
+            <div class="field">
+              <label for="cattle-current-weight">Peso Atual (kg) *</label>
+              <input type="number" id="cattle-current-weight" step="0.1" min="0" placeholder="0,0" required oninput="updateCattlePreview()">
+            </div>
+            <div class="field">
+              <label for="cattle-status">Status *</label>
+              <select id="cattle-status" required>
+                <option value="Ativo">Ativo</option>
+                <option value="Vendido">Vendido</option>
+                <option value="Morto">Morto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="calc-preview-bar" aria-live="polite">
+            <div class="calc-preview-item">
+              <span class="lbl">Ganho de Peso Total</span>
+              <span class="val" id="cattle-preview-gain">0,0 kg</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl">Dias em Acompanhamento</span>
+              <span class="val" id="cattle-preview-days">0 dias</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl">GMD Estimado</span>
+              <span class="val" id="cattle-preview-gmd">0,000 kg/dia</span>
+            </div>
+          </div>
+
+          <div id="cattle-form-error" class="form-error" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="cattle-submit-btn">
+              <i data-lucide="plus-circle" aria-hidden="true"></i>
+              <span>Adicionar Animal</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="cattle-cancel-btn" style="display: none;" onclick="resetCattleForm()">
+              Cancelar Edição
+            </button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filter-cattle-search">Buscar Brinco / Categoria</label>
+            <input type="text" id="filter-cattle-search" placeholder="Filtrar..." oninput="renderCattleTable()">
+          </div>
+          <div class="field">
+            <label for="filter-cattle-sex">Filtrar Sexo</label>
+            <select id="filter-cattle-sex" onchange="renderCattleTable()">
+              <option value="Todos">Todos</option>
+              <option value="Macho">Macho</option>
+              <option value="Fêmea">Fêmea</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-cattle-status">Filtrar Status</label>
+            <select id="filter-cattle-status" onchange="renderCattleTable()">
+              <option value="Todos">Todos</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Vendido">Vendido</option>
+              <option value="Morto">Morto</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cattle-empty" class="empty-state">
+          <h3 class="empty-state-title">Nenhum animal cadastrado ainda</h3>
+          <p class="empty-state-desc">
+            A base está limpa. Preencha o formulário acima com o brinco, data de entrada e pesos para iniciar o controle de GMD.
+          </p>
+        </div>
+
+        <div class="table-wrap" id="cattle-table-wrap" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID / Brinco</th>
+                <th>Entrada</th>
+                <th>Sexo</th>
+                <th>Categoria</th>
+                <th class="num">Peso Inicial</th>
+                <th class="num">Peso Atual</th>
+                <th class="num">Ganho Total</th>
+                <th class="num">GMD (kg/dia)</th>
+                <th class="num">Dias</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="cattle-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: CUSTOS DE RAÇÃO                                              -->
+    <!-- =================================================================== -->
+    <section id="panel-feed" class="tab-panel" aria-labelledby="tab-btn-feed">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Custos de Ração e Suplementação</h2>
+          <p class="section-desc">
+            Personalize os nomes das rações e suplementos da fazenda e controle o custo diário total e por cabeça.
+          </p>
+        </div>
+      </div>
+
+      <!-- Custom Feed Names Manager -->
+      <article class="card feed-manager">
+        <div>
+          <h3 class="chart-title">Nomes de Rações Personalizáveis</h3>
+          <p class="section-desc">
+            Cadastre ou renomeie seus tipos de trato (ex.: Sal Mineral, Ração 18%, Silagem). Ao renomear, os lançamentos vinculados são atualizados automaticamente.
+          </p>
+        </div>
+        <div class="form-grid">
+          <div class="field is-wide">
+            <label for="new-feed-type-name">Novo Tipo / Nome de Ração</label>
+            <input type="text" id="new-feed-type-name" placeholder="Ex: Sal Mineral, Ração 18%, Silagem de Milho">
+          </div>
+          <div class="field">
+            <button type="button" class="btn btn-ochre" onclick="addFeedType()">
+              <i data-lucide="tag" aria-hidden="true"></i>
+              <span>Adicionar Tipo</span>
+            </button>
+          </div>
+        </div>
+        <div id="feed-type-error" class="form-error" role="alert"></div>
+        <div id="feed-types-list" class="feed-chip-list"></div>
+      </article>
+
+      <!-- Feed Record Form -->
+      <article class="card is-interactive">
+        <form id="feed-form" onsubmit="saveFeedRecord(event)" novalidate>
+          <input type="hidden" id="feed-edit-id" value="">
+          <div class="form-grid">
+            <div class="field">
+              <label for="feed-date">Data *</label>
+              <input type="date" id="feed-date" required>
+            </div>
+            <div class="field">
+              <label for="feed-type-select">Tipo / Nome da Ração (Cadastrados)</label>
+              <select id="feed-type-select" onchange="handleFeedSelectChange()">
+                <option value="">Selecione ou digite ao lado</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="feed-type-custom">Nome da Ração (ou Novo) *</label>
+              <input type="text" id="feed-type-custom" placeholder="Ex: Ração 18%" required>
+            </div>
+            <div class="field">
+              <label for="feed-qty">Quantidade (kg) *</label>
+              <input type="number" id="feed-qty" step="0.1" min="0.01" placeholder="0,0" required oninput="updateFeedPreview()">
+            </div>
+            <div class="field">
+              <label for="feed-price">Preço por kg (R$) *</label>
+              <input type="number" id="feed-price" step="0.01" min="0" placeholder="0,00" required oninput="updateFeedPreview()">
+            </div>
+            <div class="field">
+              <label for="feed-animals">Nº de Animais Alimentados *</label>
+              <input type="number" id="feed-animals" step="1" min="1" placeholder="1" required oninput="updateFeedPreview()">
+            </div>
+          </div>
+
+          <div class="calc-preview-bar" aria-live="polite">
+            <div class="calc-preview-item">
+              <span class="lbl">Custo Total Diário</span>
+              <span class="val" id="feed-preview-total">R$ 0,00</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl">Custo Diário por Cabeça</span>
+              <span class="val" id="feed-preview-per-head">R$ 0,00</span>
+            </div>
+          </div>
+
+          <div id="feed-form-error" class="form-error" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="feed-submit-btn">
+              <i data-lucide="plus-circle" aria-hidden="true"></i>
+              <span>Registrar Custo de Ração</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="feed-cancel-btn" style="display: none;" onclick="resetFeedForm()">
+              Cancelar Edição
+            </button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filter-feed-type">Filtrar por Tipo de Ração</label>
+            <select id="filter-feed-type" onchange="renderFeedTable()">
+              <option value="Todos">Todos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="feed-empty" class="empty-state">
+          <h3 class="empty-state-title">Nenhum custo de ração registrado</h3>
+          <p class="empty-state-desc">
+            Informe a quantidade em kg, o valor por kg e quantos animais foram alimentados para calcular o custo diário por cabeça.
+          </p>
+        </div>
+
+        <div class="table-wrap" id="feed-table-wrap" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Tipo / Nome da Ração</th>
+                <th class="num">Quantidade (kg)</th>
+                <th class="num">Preço/kg</th>
+                <th class="num">Animais</th>
+                <th class="num">Custo Total Diário</th>
+                <th class="num">Custo/Cabeça</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="feed-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: DESPESAS DA FAZENDA                                          -->
+    <!-- =================================================================== -->
+    <section id="panel-expenses" class="tab-panel" aria-labelledby="tab-btn-expenses">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Despesas da Fazenda</h2>
+          <p class="section-desc">
+            Registre despesas operacionais por categoria, acompanhe contas pagas ou pendentes e mantenha o fluxo sob controle.
+          </p>
+        </div>
+      </div>
+
+      <div class="mini-summary">
+        <div class="mini-stat">
+          <span class="lbl">Total em Despesas</span>
+          <span class="val" id="exp-sum-total">R$ 0,00</span>
+        </div>
+        <div class="mini-stat">
+          <span class="lbl">Total Pago</span>
+          <span class="val" id="exp-sum-paid">R$ 0,00</span>
+        </div>
+        <div class="mini-stat">
+          <span class="lbl">Total Pendente</span>
+          <span class="val" id="exp-sum-pending">R$ 0,00</span>
+        </div>
+      </div>
+
+      <article class="card is-interactive">
+        <form id="expense-form" onsubmit="saveExpenseRecord(event)" novalidate>
+          <input type="hidden" id="expense-edit-id" value="">
+          <div class="form-grid">
+            <div class="field">
+              <label for="expense-date">Data *</label>
+              <input type="date" id="expense-date" required>
+            </div>
+            <div class="field">
+              <label for="expense-category">Categoria *</label>
+              <select id="expense-category" required>
+                <option value="Ração">Ração</option>
+                <option value="Medicamentos/Saúde">Medicamentos/Saúde</option>
+                <option value="Infraestrutura">Infraestrutura</option>
+                <option value="Mão de Obra">Mão de Obra</option>
+                <option value="Combustível">Combustível</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+            <div class="field is-wide">
+              <label for="expense-desc">Descrição *</label>
+              <input type="text" id="expense-desc" placeholder="Ex: Vacina aftosa, manutenção de cerca, diária peão" required>
+            </div>
+            <div class="field">
+              <label for="expense-value">Valor (R$) *</label>
+              <input type="number" id="expense-value" step="0.01" min="0.01" placeholder="0,00" required>
+            </div>
+            <div class="field">
+              <label for="expense-status">Status de Pagamento *</label>
+              <select id="expense-status" required>
+                <option value="Pago">Pago</option>
+                <option value="Pendente">Pendente</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="expense-form-error" class="form-error" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="expense-submit-btn">
+              <i data-lucide="plus-circle" aria-hidden="true"></i>
+              <span>Adicionar Despesa</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="expense-cancel-btn" style="display: none;" onclick="resetExpenseForm()">
+              Cancelar Edição
+            </button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filter-expense-cat">Filtrar Categoria</label>
+            <select id="filter-expense-cat" onchange="renderExpenseTable()">
+              <option value="Todas">Todas</option>
+              <option value="Ração">Ração</option>
+              <option value="Medicamentos/Saúde">Medicamentos/Saúde</option>
+              <option value="Infraestrutura">Infraestrutura</option>
+              <option value="Mão de Obra">Mão de Obra</option>
+              <option value="Combustível">Combustível</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-expense-status">Filtrar Pagamento</label>
+            <select id="filter-expense-status" onchange="renderExpenseTable()">
+              <option value="Todos">Todos</option>
+              <option value="Pago">Pago</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="expense-empty" class="empty-state">
+          <h3 class="empty-state-title">Nenhuma despesa cadastrada</h3>
+          <p class="empty-state-desc">
+            Lance suas despesas com medicamentos, infraestrutura, mão de obra ou combustível para compor o resultado da fazenda.
+          </p>
+        </div>
+
+        <div class="table-wrap" id="expense-table-wrap" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Categoria</th>
+                <th>Descrição</th>
+                <th class="num">Valor (R$)</th>
+                <th>Pagamento</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="expense-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: COMPRA E VENDA DE ANIMAIS                                    -->
+    <!-- =================================================================== -->
+    <section id="panel-trades" class="tab-panel" aria-labelledby="tab-btn-trades">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Compra e Venda de Animais</h2>
+          <p class="section-desc">
+            Registro comercial e fiscal completo com GTA, NF-e, frete CIF/FOB, comissão, quebra de balança, peso líquido em arrobas e margem.
+          </p>
+        </div>
+      </div>
+
+      <div class="mini-summary">
+        <div class="mini-stat">
+          <span class="lbl">Total em Compras</span>
+          <span class="val" id="trade-sum-buys">R$ 0,00</span>
+        </div>
+        <div class="mini-stat">
+          <span class="lbl">Total em Vendas</span>
+          <span class="val" id="trade-sum-sales">R$ 0,00</span>
+        </div>
+        <div class="mini-stat">
+          <span class="lbl">Média Compra (R$/@)</span>
+          <span class="val" id="trade-avg-buy-arroba">R$ 0,00</span>
+        </div>
+        <div class="mini-stat">
+          <span class="lbl">Média Venda (R$/@)</span>
+          <span class="val" id="trade-avg-sale-arroba">R$ 0,00</span>
+        </div>
+      </div>
+
+      <article class="card is-interactive">
+        <form id="trade-form" onsubmit="saveTradeRecord(event)" novalidate>
+          <input type="hidden" id="trade-edit-id" value="">
+          <div class="form-grid">
+            <div class="form-section-label">1. Dados do Lote e Negociação</div>
+
+            <div class="field">
+              <label for="trade-date">Data *</label>
+              <input type="date" id="trade-date" required>
+            </div>
+            <div class="field">
+              <label for="trade-type">Tipo *</label>
+              <select id="trade-type" required onchange="updateTradePreview()">
+                <option value="Compra">Compra</option>
+                <option value="Venda">Venda</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="trade-heads">Nº de Cabeças *</label>
+              <input type="number" id="trade-heads" step="1" min="1" placeholder="1" required oninput="updateTradePreview()">
+            </div>
+            <div class="field">
+              <label for="trade-cat-sex">Categoria / Sexo *</label>
+              <input type="text" id="trade-cat-sex" placeholder="Ex: Boi Gordo (Macho)" required>
+            </div>
+            <div class="field">
+              <label for="trade-breed">Raça / Grau de Sangue</label>
+              <input type="text" id="trade-breed" placeholder="Ex: Nelore, Cruzamento Angus">
+            </div>
+            <div class="field">
+              <label for="trade-age">Dentição / Idade</label>
+              <input type="text" id="trade-age" placeholder="Ex: 2 dentes / 24 meses">
+            </div>
+
+            <div class="form-section-label">2. Documentação Fiscal e Logística</div>
+
+            <div class="field">
+              <label for="trade-gta">Nº da GTA</label>
+              <input type="text" id="trade-gta" placeholder="Guia de Trânsito Animal">
+            </div>
+            <div class="field">
+              <label for="trade-nfe">Nº da Nota Fiscal (NF-e)</label>
+              <input type="text" id="trade-nfe" placeholder="Ex: 00012345">
+            </div>
+            <div class="field">
+              <label for="trade-freight-type">Tipo de Frete *</label>
+              <select id="trade-freight-type" onchange="updateTradePreview()">
+                <option value="FOB">FOB (Comprador paga)</option>
+                <option value="CIF">CIF (Vendedor paga)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="trade-freight-val">Valor do Frete (R$)</label>
+              <input type="number" id="trade-freight-val" step="0.01" min="0" value="0" oninput="updateTradePreview()">
+            </div>
+            <div class="field">
+              <label for="trade-commission">Comissão / Leilão (R$)</label>
+              <input type="number" id="trade-commission" step="0.01" min="0" value="0" oninput="updateTradePreview()">
+            </div>
+
+            <div class="form-section-label">3. Pesagem, Quebra de Balança e Valores</div>
+
+            <div class="field">
+              <label for="trade-gross-weight">Peso Bruto (kg) *</label>
+              <input type="number" id="trade-gross-weight" step="0.1" min="0.1" placeholder="0,0" required oninput="updateTradePreview()">
+            </div>
+            <div class="field">
+              <label for="trade-shrink">Quebra de Balança (%)</label>
+              <input type="number" id="trade-shrink" step="0.1" min="0" max="50" value="0" oninput="updateTradePreview()">
+            </div>
+            <div class="field">
+              <label for="trade-arroba-base">Conversão da Arroba (@)</label>
+              <select id="trade-arroba-base" onchange="updateTradePreview()">
+                <option value="30">30 kg/@ (Peso Vivo / 50% rend.)</option>
+                <option value="15">15 kg/@ (Peso Carcaça)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="trade-total-value">Valor Total (R$) *</label>
+              <input type="number" id="trade-total-value" step="0.01" min="0.01" placeholder="0,00" required oninput="updateTradePreview()">
+            </div>
+            <div class="field" id="trade-cost-basis-wrap" style="display: none;">
+              <label for="trade-cost-basis">Custo de Aquisição do Lote (R$ — opcional)</label>
+              <input type="number" id="trade-cost-basis" step="0.01" min="0" placeholder="Para cálculo do lucro na venda" oninput="updateTradePreview()">
+            </div>
+          </div>
+
+          <div class="calc-preview-bar" aria-live="polite">
+            <div class="calc-preview-item">
+              <span class="lbl">Peso Líquido (kg)</span>
+              <span class="val" id="trade-preview-net-kg">0,0 kg</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl">Peso Líquido (@)</span>
+              <span class="val" id="trade-preview-net-arroba">0,00 @</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl">Valor por Arroba</span>
+              <span class="val" id="trade-preview-per-arroba">R$ 0,00/@</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl">Valor por Quilo</span>
+              <span class="val" id="trade-preview-per-kg">R$ 0,00/kg</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl" id="trade-preview-net-lbl">Custo Efetivo Líquido</span>
+              <span class="val" id="trade-preview-net-result">R$ 0,00</span>
+            </div>
+            <div class="calc-preview-item">
+              <span class="lbl" id="trade-preview-margin-lbl">Custo Efetivo / @</span>
+              <span class="val" id="trade-preview-margin-arroba">R$ 0,00/@</span>
+            </div>
+          </div>
+
+          <div id="trade-form-error" class="form-error" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="trade-submit-btn">
+              <i data-lucide="plus-circle" aria-hidden="true"></i>
+              <span>Registrar Negociação</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="trade-cancel-btn" style="display: none;" onclick="resetTradeForm()">
+              Cancelar Edição
+            </button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filter-trade-type">Filtrar Operação</label>
+            <select id="filter-trade-type" onchange="renderTradeTable()">
+              <option value="Todos">Todos</option>
+              <option value="Compra">Compra</option>
+              <option value="Venda">Venda</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="trade-empty" class="empty-state">
+          <h3 class="empty-state-title">Nenhuma compra ou venda registrada</h3>
+          <p class="empty-state-desc">
+            Registre suas negociações com GTA, NF-e, frete e quebra de balança para acompanhar preço por arroba e margem líquida.
+          </p>
+        </div>
+
+        <div class="table-wrap" id="trade-table-wrap" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th class="num">Cab.</th>
+                <th>Categoria / Raça / Dentição</th>
+                <th>GTA / NF-e</th>
+                <th>Frete &amp; Comissão</th>
+                <th class="num">Peso Bruto / Quebra</th>
+                <th class="num">Peso Líq. (kg / @)</th>
+                <th class="num">Valor Total</th>
+                <th class="num">R$/@ &amp; R$/kg</th>
+                <th class="num">Resultado &amp; Margem/@</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="trade-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- PRINT / PDF REPORT CONTAINER -->
+    <section id="print-report-container" aria-label="Relatório Gerencial para Impressão"></section>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // STATE & PERSISTENCE (100% CLEAN INITIAL STATE)
+    // =========================================================================
+    const APP_VERSION = '1.0';
+    let appState = createCleanState();
+    let activeTab = 'dashboard';
+    let charts = {
+      herdSex: null,
+      gmd: null,
+      costs: null,
+      margin: null
+    };
+    let toastTimer = null;
+
+    function createCleanState() {
+      return {
+        version: APP_VERSION,
+        farmName: `Fazenda Carequinha de Jesus`,
+        updatedAt: null,
+        cattle: [],
+        feedTypes: [],
+        feedRecords: [],
+        expenses: [],
+        trades: []
+      };
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getThemeToken(name, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
+    }
+
+    // =========================================================================
+    // FORMATTING & DOMAIN CALCULATIONS
+    // =========================================================================
+    function formatBRL(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatNum(num, decimals) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('pt-BR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate || typeof isoDate !== 'string') return `—`;
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function calcDaysSince(isoDate) {
+      if (!isoDate) return 0;
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return 0;
+      const start = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffMs = today.getTime() - start.getTime();
+      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      return days > 0 ? days : 0;
+    }
+
+    function calcCattleMetrics(animal) {
+      const initialW = Number(animal.initialWeight) || 0;
+      const currentW = Number(animal.currentWeight) || 0;
+      const gain = currentW - initialW;
+      const days = calcDaysSince(animal.entryDate);
+      const gmd = days > 0 ? gain / days : 0;
+      return { gain, days, gmd };
+    }
+
+    function calcTradeMetrics(trade) {
+      const grossWeight = Number(trade.grossWeight) || 0;
+      const shrinkPct = Number(trade.shrinkPct) || 0;
+      const arrobaBase = Number(trade.arrobaBase) || 30;
+      const totalValue = Number(trade.totalValue) || 0;
+      const freightVal = Number(trade.freightVal) || 0;
+      const commission = Number(trade.commission) || 0;
+      const costBasis = Number(trade.costBasis) || 0;
+      const heads = Number(trade.heads) || 1;
+
+      const netKg = grossWeight * (1 - shrinkPct / 100);
+      const netArrobas = arrobaBase > 0 ? netKg / arrobaBase : 0;
+      const valuePerArroba = netArrobas > 0 ? totalValue / netArrobas : 0;
+      const valuePerKg = netKg > 0 ? totalValue / netKg : 0;
+
+      // Freight responsibility: CIF = seller pays, FOB = buyer pays
+      let netResult = 0;
+      let marginPerArroba = 0;
+
+      if (trade.type === 'Venda') {
+        const sellerFreight = trade.freightType === 'CIF' ? freightVal : 0;
+        const netRevenue = totalValue - sellerFreight - commission;
+        netResult = costBasis > 0 ? netRevenue - costBasis : netRevenue;
+        marginPerArroba = netArrobas > 0 ? netResult / netArrobas : 0;
+      } else {
+        const buyerFreight = trade.freightType === 'FOB' ? freightVal : 0;
+        const effectiveCost = totalValue + buyerFreight + commission;
+        netResult = effectiveCost;
+        marginPerArroba = netArrobas > 0 ? effectiveCost / netArrobas : 0;
+      }
+
+      return {
+        netKg,
+        netArrobas,
+        valuePerArroba,
+        valuePerKg,
+        netResult,
+        marginPerArroba,
+        heads
+      };
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // STATE PERSISTENCE VIA NOTEBOOK APP API
+    // =========================================================================
+    async function loadAppState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            appState = normalizeLoadedState(saved);
+            updateSaveStatusBadge(true, appState.updatedAt);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao carregar estado:', err);
+      }
+      appState = createCleanState();
+      updateSaveStatusBadge(true, null);
+    }
+
+    function normalizeLoadedState(raw) {
+      const clean = createCleanState();
+      return {
+        version: raw.version || APP_VERSION,
+        farmName: raw.farmName || clean.farmName,
+        updatedAt: raw.updatedAt || null,
+        cattle: Array.isArray(raw.cattle) ? raw.cattle : [],
+        feedTypes: Array.isArray(raw.feedTypes) ? raw.feedTypes : [],
+        feedRecords: Array.isArray(raw.feedRecords) ? raw.feedRecords : [],
+        expenses: Array.isArray(raw.expenses) ? raw.expenses : [],
+        trades: Array.isArray(raw.trades) ? raw.trades : []
+      };
+    }
+
+    async function persistState(showToastMsg) {
+      const badge = document.getElementById('save-status-badge');
+      const statusText = document.getElementById('save-status-text');
+      if (badge) badge.classList.add('is-saving');
+      if (statusText) statusText.textContent = `Salvando alterações…`;
+
+      appState.updatedAt = new Date().toISOString();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+        }
+        updateSaveStatusBadge(true, appState.updatedAt);
+        if (showToastMsg) {
+          showToast(showToastMsg, 'success');
+        }
+      } catch (err) {
+        console.error('Erro ao salvar estado:', err);
+        if (badge) badge.classList.remove('is-saving');
+        if (statusText) statusText.textContent = `Erro ao salvar`;
+        showToast(`Não foi possível salvar automaticamente. Faça um backup JSON.`, 'error');
+      }
+    }
+
+    function updateSaveStatusBadge(saved, isoTimestamp) {
+      const badge = document.getElementById('save-status-badge');
+      const textEl = document.getElementById('save-status-text');
+      const timeEl = document.getElementById('save-status-time');
+      if (badge) badge.classList.remove('is-saving');
+      if (textEl) textEl.textContent = `🟢 Dados Salvos`;
+      if (timeEl) {
+        if (isoTimestamp) {
+          const dt = new Date(isoTimestamp);
+          const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          timeEl.textContent = `Último salvamento às ${timeStr}`;
+        } else {
+          timeEl.textContent = `Base limpa pronta para registro`;
+        }
+      }
+    }
+
+    function handleManualSave() {
+      persistState(`🟢 Dados salvos manualmente com sucesso!`);
+    }
+
+    function showToast(msg, variant) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      if (!banner || !msgEl) return;
+      banner.className = `toast-banner no-print is-visible`;
+      if (variant === 'error') banner.classList.add('is-error');
+      if (variant === 'warning') banner.classList.add('is-warning');
+      msgEl.textContent = msg;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4500);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toast-banner');
+      if (banner) banner.classList.remove('is-visible');
+    }
+
+    // =========================================================================
+    // NAVIGATION TABS
+    // =========================================================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(function (panel) {
+        panel.classList.toggle('is-active', panel.id === `panel-${tabName}`);
+      });
+      if (tabName === 'dashboard') {
+        renderDashboard();
+      }
+    }
+
+    function updateTabCounts() {
+      const c1 = document.getElementById('count-cattle');
+      const c2 = document.getElementById('count-feed');
+      const c3 = document.getElementById('count-expenses');
+      const c4 = document.getElementById('count-trades');
+      if (c1) c1.textContent = String(appState.cattle.length);
+      if (c2) c2.textContent = String(appState.feedRecords.length);
+      if (c3) c3.textContent = String(appState.expenses.length);
+      if (c4) c4.textContent = String(appState.trades.length);
+    }
+
+    // =========================================================================
+    // 1. DASHBOARD KPIs, ALMANAC & CHARTS
+    // =========================================================================
+    function computeDashboardStats() {
+      const activeCattle = appState.cattle.filter(function (a) { return a.status === 'Ativo'; });
+      const males = activeCattle.filter(function (a) { return a.sex === 'Macho'; }).length;
+      const females = activeCattle.filter(function (a) { return a.sex === 'Fêmea'; }).length;
+
+      let gmdSum = 0;
+      let gmdCount = 0;
+      appState.cattle.forEach(function (a) {
+        const m = calcCattleMetrics(a);
+        if (m.days > 0) {
+          gmdSum += m.gmd;
+          gmdCount += 1;
+        }
+      });
+      const avgGmd = gmdCount > 0 ? gmdSum / gmdCount : 0;
+
+      let totalFeedCost = 0;
+      let totalAnimalDays = 0;
+      appState.feedRecords.forEach(function (r) {
+        const total = (Number(r.qty) || 0) * (Number(r.pricePerKg) || 0);
+        const animals = Number(r.animals) || 0;
+        totalFeedCost += total;
+        totalAnimalDays += animals;
+      });
+      const avgDailyPerHead = totalAnimalDays > 0 ? totalFeedCost / totalAnimalDays : 0;
+
+      let totalExpenses = 0;
+      let pendingExpenses = 0;
+      appState.expenses.forEach(function (e) {
+        const val = Number(e.value) || 0;
+        totalExpenses += val;
+        if (e.status === 'Pendente') pendingExpenses += val;
+      });
+
+      let totalRevenue = 0;
+      let totalBuys = 0;
+      let salesCount = 0;
+      appState.trades.forEach(function (t) {
+        const val = Number(t.totalValue) || 0;
+        const freight = Number(t.freightVal) || 0;
+        const comm = Number(t.commission) || 0;
+        if (t.type === 'Venda') {
+          const sellerFreight = t.freightType === 'CIF' ? freight : 0;
+          totalRevenue += (val - sellerFreight - comm);
+          salesCount += 1;
+        } else {
+          const buyerFreight = t.freightType === 'FOB' ? freight : 0;
+          totalBuys += (val + buyerFreight + comm);
+        }
+      });
+
+      const netProfit = totalRevenue - totalBuys - totalFeedCost - totalExpenses;
+
+      return {
+        totalRegistered: appState.cattle.length,
+        activeCount: activeCattle.length,
+        males,
+        females,
+        avgGmd,
+        totalFeedCost,
+        avgDailyPerHead,
+        totalExpenses,
+        pendingExpenses,
+        totalRevenue,
+        totalBuys,
+        salesCount,
+        netProfit
+      };
+    }
+
+    function renderAlmanacStrip() {
+      const container = document.getElementById('almanac-cells');
+      const caption = document.getElementById('almanac-caption');
+      if (!container) return;
+
+      const months = [`J`, `F`, `M`, `A`, `M`, `J`, `J`, `A`, `S`, `O`, `N`, `D`];
+      const counts = new Array(12).fill(0);
+
+      function tallyDate(iso) {
+        if (!iso || typeof iso !== 'string') return;
+        const parts = iso.split('-');
+        if (parts.length !== 3) return;
+        const mIdx = Number(parts[1]) - 1;
+        if (mIdx >= 0 && mIdx < 12) counts[mIdx] += 1;
+      }
+
+      appState.cattle.forEach(function (c) { tallyDate(c.entryDate); });
+      appState.feedRecords.forEach(function (f) { tallyDate(f.date); });
+      appState.expenses.forEach(function (e) { tallyDate(e.date); });
+      appState.trades.forEach(function (t) { tallyDate(t.date); });
+
+      const maxCount = Math.max.apply(null, counts);
+      container.innerHTML = months.map(function (label, idx) {
+        let cls = `season-cell`;
+        if (counts[idx] > 0) {
+          cls += counts[idx] === maxCount && maxCount > 1 ? ` is-peak` : ` is-prep`;
+        }
+        return `<span class="${cls}" title="${counts[idx]} lançamento(s) no mês">${label}</span>`;
+      }).join('');
+
+      if (caption) {
+        const activeMonths = counts.filter(function (c) { return c > 0; }).length;
+        caption.textContent = activeMonths > 0
+          ? `${activeMonths} mês(es) com lançamentos operacionais registrados`
+          : `Meses com registros lançados na fazenda aparecerão destacados`;
+      }
+    }
+
+    function renderDashboard() {
+      const s = computeDashboardStats();
+
+      const setEl = function (id, txt) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setEl('kpi-total-heads', String(s.activeCount));
+      setEl('kpi-total-heads-sub', `${s.totalRegistered} cadastrado(s) no total`);
+
+      const malePct = s.activeCount > 0 ? Math.round((s.males / s.activeCount) * 100) : 0;
+      const femalePct = s.activeCount > 0 ? Math.round((s.females / s.activeCount) * 100) : 0;
+
+      setEl('kpi-males', String(s.males));
+      setEl('kpi-males-sub', `${malePct}% dos ativos`);
+
+      setEl('kpi-females', String(s.females));
+      setEl('kpi-females-sub', `${femalePct}% dos ativos`);
+
+      setEl('kpi-avg-gmd', `${formatNum(s.avgGmd, 3)} kg/dia`);
+      setEl('kpi-feed-cost', formatBRL(s.totalFeedCost));
+      setEl('kpi-feed-cost-sub', `${appState.feedRecords.length} registro(s) de trato`);
+      setEl('kpi-feed-per-head', formatBRL(s.avgDailyPerHead));
+      setEl('kpi-general-expenses', formatBRL(s.totalExpenses));
+      setEl('kpi-general-expenses-sub', `${formatBRL(s.pendingExpenses)} pendente(s)`);
+      setEl('kpi-revenue', formatBRL(s.totalRevenue));
+      setEl('kpi-revenue-sub', `${s.salesCount} venda(s) líquida(s)`);
+
+      const profitEl = document.getElementById('kpi-net-profit');
+      if (profitEl) {
+        profitEl.textContent = formatBRL(s.netProfit);
+        profitEl.classList.toggle('is-negative', s.netProfit < 0);
+      }
+
+      renderAlmanacStrip();
+      renderCharts(s);
+    }
+
+    function renderCharts(stats) {
+      if (typeof Chart === 'undefined') return;
+
+      const cPrimary = getThemeToken('--data-1', '#366948');
+      const cOchre = getThemeToken('--data-2', '#8f5822');
+      const cTerra = getThemeToken('--data-3', '#a85438');
+      const cSlate = getThemeToken('--data-4', '#4b6b78');
+      const cGrid = getThemeToken('--outline-variant', '#cbc5b8');
+      const cText = getThemeToken('--on-surface-variant', '#4a524b');
+      const fontLabel = getThemeToken('--font-label', 'monospace');
+
+      // 1. Rebanho por Sexo
+      const emptySex = document.getElementById('empty-chart-herd-sex');
+      const hasSexData = stats.males + stats.females > 0;
+      if (emptySex) emptySex.classList.toggle('is-hidden', hasSexData);
+      if (charts.herdSex) { charts.herdSex.destroy(); charts.herdSex = null; }
+      if (hasSexData) {
+        const ctx1 = document.getElementById('chart-herd-sex');
+        if (ctx1) {
+          charts.herdSex = new Chart(ctx1, {
+            type: 'doughnut',
+            data: {
+              labels: [`Machos (${stats.males})`, `Fêmeas (${stats.females})`],
+              datasets: [{
+                data: [stats.males, stats.females],
+                backgroundColor: [cPrimary, cOchre],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { color: cText, font: { family: fontLabel, size: 12 } }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 2. Evolução de Pesagens / GMD
+      const emptyGmd = document.getElementById('empty-chart-gmd');
+      const sortedCattle = appState.cattle.slice().sort(function (a, b) {
+        return String(a.entryDate).localeCompare(String(b.entryDate));
+      }).slice(0, 15);
+      const hasGmdData = sortedCattle.length > 0;
+      if (emptyGmd) emptyGmd.classList.toggle('is-hidden', hasGmdData);
+      if (charts.gmd) { charts.gmd.destroy(); charts.gmd = null; }
+      if (hasGmdData) {
+        const ctx2 = document.getElementById('chart-gmd');
+        if (ctx2) {
+          charts.gmd = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+              labels: sortedCattle.map(function (c) { return c.tag; }),
+              datasets: [
+                {
+                  label: `Peso Inicial (kg)`,
+                  data: sortedCattle.map(function (c) { return Number(c.initialWeight) || 0; }),
+                  backgroundColor: cSlate,
+                  borderRadius: 6
+                },
+                {
+                  label: `Peso Atual (kg)`,
+                  data: sortedCattle.map(function (c) { return Number(c.currentWeight) || 0; }),
+                  backgroundColor: cPrimary,
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { color: cText }, grid: { display: false } },
+                y: { ticks: { color: cText }, grid: { color: cGrid } }
+              },
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { color: cText, font: { family: fontLabel, size: 11 } }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 3. Custo de Ração vs Despesas Gerais (Monthly comparison)
+      const emptyCosts = document.getElementById('empty-chart-costs');
+      const monthMap = {};
+      appState.feedRecords.forEach(function (f) {
+        const ym = (f.date || '').slice(0, 7) || 'Sem data';
+        if (!monthMap[ym]) monthMap[ym] = { feed: 0, exp: 0 };
+        monthMap[ym].feed += (Number(f.qty) || 0) * (Number(f.pricePerKg) || 0);
+      });
+      appState.expenses.forEach(function (e) {
+        const ym = (e.date || '').slice(0, 7) || 'Sem data';
+        if (!monthMap[ym]) monthMap[ym] = { feed: 0, exp: 0 };
+        monthMap[ym].exp += Number(e.value) || 0;
+      });
+      const monthKeys = Object.keys(monthMap).sort();
+      const hasCostData = monthKeys.length > 0;
+      if (emptyCosts) emptyCosts.classList.toggle('is-hidden', hasCostData);
+      if (charts.costs) { charts.costs.destroy(); charts.costs = null; }
+      if (hasCostData) {
+        const ctx3 = document.getElementById('chart-costs');
+        if (ctx3) {
+          charts.costs = new Chart(ctx3, {
+            type: 'bar',
+            data: {
+              labels: monthKeys.map(function (ym) {
+                const p = ym.split('-');
+                return p.length === 2 ? `${p[1]}/${p[0]}` : ym;
+              }),
+              datasets: [
+                {
+                  label: `Custo de Ração (R$)`,
+                  data: monthKeys.map(function (k) { return Number(monthMap[k].feed.toFixed(2)); }),
+                  backgroundColor: cPrimary,
+                  borderRadius: 6
+                },
+                {
+                  label: `Despesas Gerais (R$)`,
+                  data: monthKeys.map(function (k) { return Number(monthMap[k].exp.toFixed(2)); }),
+                  backgroundColor: cTerra,
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { color: cText }, grid: { display: false } },
+                y: { ticks: { color: cText }, grid: { color: cGrid } }
+              },
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { color: cText, font: { family: fontLabel, size: 11 } }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 4. Margem de Lucro por Arroba
+      const emptyMargin = document.getElementById('empty-chart-margin');
+      const sortedTrades = appState.trades.slice().sort(function (a, b) {
+        return String(a.date).localeCompare(String(b.date));
+      });
+      const hasTradeData = sortedTrades.length > 0;
+      if (emptyMargin) emptyMargin.classList.toggle('is-hidden', hasTradeData);
+      if (charts.margin) { charts.margin.destroy(); charts.margin = null; }
+      if (hasTradeData) {
+        const ctx4 = document.getElementById('chart-margin');
+        if (ctx4) {
+          charts.margin = new Chart(ctx4, {
+            type: 'bar',
+            data: {
+              labels: sortedTrades.map(function (t) {
+                return `${formatDateBR(t.date)} (${t.type})`;
+              }),
+              datasets: [
+                {
+                  label: `Valor Negociado (R$/@)`,
+                  data: sortedTrades.map(function (t) {
+                    return Number(calcTradeMetrics(t).valuePerArroba.toFixed(2));
+                  }),
+                  backgroundColor: sortedTrades.map(function (t) {
+                    return t.type === 'Venda' ? cPrimary : cOchre;
+                  }),
+                  borderRadius: 6
+                },
+                {
+                  label: `Margem / Custo Efetivo (R$/@)`,
+                  data: sortedTrades.map(function (t) {
+                    return Number(calcTradeMetrics(t).marginPerArroba.toFixed(2));
+                  }),
+                  backgroundColor: cSlate,
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { color: cText }, grid: { display: false } },
+                y: { ticks: { color: cText }, grid: { color: cGrid } }
+              },
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { color: cText, font: { family: fontLabel, size: 11 } }
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. CONTROLE DE GADO
+    // =========================================================================
+    function updateCattlePreview() {
+      const entryDate = (document.getElementById('cattle-entry-date') || {}).value || '';
+      const initialW = Number((document.getElementById('cattle-initial-weight') || {}).value) || 0;
+      const currentW = Number((document.getElementById('cattle-current-weight') || {}).value) || 0;
+      const m = calcCattleMetrics({ entryDate, initialWeight: initialW, currentWeight: currentW });
+
+      const gEl = document.getElementById('cattle-preview-gain');
+      const dEl = document.getElementById('cattle-preview-days');
+      const gmdEl = document.getElementById('cattle-preview-gmd');
+      if (gEl) gEl.textContent = `${formatNum(m.gain, 1)} kg`;
+      if (dEl) dEl.textContent = `${m.days} dia(s)`;
+      if (gmdEl) gmdEl.textContent = `${formatNum(m.gmd, 3)} kg/dia`;
+    }
+
+    async function saveCattleRecord(event) {
+      event.preventDefault();
+      const errEl = document.getElementById('cattle-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+
+      const editId = document.getElementById('cattle-edit-id').value;
+      const tag = document.getElementById('cattle-tag').value.trim();
+      const entryDate = document.getElementById('cattle-entry-date').value;
+      const sex = document.getElementById('cattle-sex').value;
+      const category = document.getElementById('cattle-category').value;
+      const initialWeight = parseFloat(document.getElementById('cattle-initial-weight').value);
+      const currentWeight = parseFloat(document.getElementById('cattle-current-weight').value);
+      const status = document.getElementById('cattle-status').value;
+
+      if (!tag || !entryDate || isNaN(initialWeight) || isNaN(currentWeight) || initialWeight < 0 || currentWeight < 0) {
+        if (errEl) {
+          errEl.textContent = `Preencha o ID/Brinco, a Data de Entrada e os pesos válidos (maiores ou iguais a zero).`;
+          errEl.classList.add('is-visible');
+        }
+        return;
+      }
+
+      if (editId) {
+        const idx = appState.cattle.findIndex(function (c) { return c.id === editId; });
+        if (idx !== -1) {
+          appState.cattle[idx] = {
+            id: editId,
+            tag,
+            entryDate,
+            sex,
+            category,
+            initialWeight,
+            currentWeight,
+            status
+          };
+        }
+      } else {
+        appState.cattle.unshift({
+          id: generateId('gado'),
+          tag,
+          entryDate,
+          sex,
+          category,
+          initialWeight,
+          currentWeight,
+          status
+        });
+      }
+
+      resetCattleForm();
+      renderAll();
+      await persistState(editId ? `Animal ${tag} atualizado!` : `Animal ${tag} adicionado ao rebanho!`);
+    }
+
+    function editCattleRecord(id) {
+      const item = appState.cattle.find(function (c) { return c.id === id; });
+      if (!item) return;
+      document.getElementById('cattle-edit-id').value = item.id;
+      document.getElementById('cattle-tag').value = item.tag;
+      document.getElementById('cattle-entry-date').value = item.entryDate;
+      document.getElementById('cattle-sex').value = item.sex;
+      document.getElementById('cattle-category').value = item.category;
+      document.getElementById('cattle-initial-weight').value = item.initialWeight;
+      document.getElementById('cattle-current-weight').value = item.currentWeight;
+      document.getElementById('cattle-status').value = item.status;
+
+      const submitBtn = document.getElementById('cattle-submit-btn');
+      const cancelBtn = document.getElementById('cattle-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="check" aria-hidden="true"></i><span>Salvar Alterações</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+      updateCattlePreview();
+      refreshIcons();
+      document.getElementById('cattle-tag').focus();
+    }
+
+    function resetCattleForm() {
+      const form = document.getElementById('cattle-form');
+      if (form) form.reset();
+      document.getElementById('cattle-edit-id').value = '';
+      document.getElementById('cattle-entry-date').value = getTodayISO();
+      const submitBtn = document.getElementById('cattle-submit-btn');
+      const cancelBtn = document.getElementById('cattle-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="plus-circle" aria-hidden="true"></i><span>Adicionar Animal</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'none';
+      const errEl = document.getElementById('cattle-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+      updateCattlePreview();
+      refreshIcons();
+    }
+
+    async function deleteCattleRecord(id, btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.className = `btn btn-sm btn-danger-armed`;
+        btn.textContent = `Confirmar`;
+        setTimeout(function () {
+          if (btn && document.body.contains(btn) && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.className = `btn btn-sm btn-danger-ghost`;
+            btn.textContent = `Excluir`;
+          }
+        }, 3500);
+        return;
+      }
+      appState.cattle = appState.cattle.filter(function (c) { return c.id !== id; });
+      renderAll();
+      await persistState(`Registro de animal removido.`);
+    }
+
+    function renderCattleTable() {
+      const emptyEl = document.getElementById('cattle-empty');
+      const wrapEl = document.getElementById('cattle-table-wrap');
+      const tbody = document.getElementById('cattle-tbody');
+      if (!tbody || !emptyEl || !wrapEl) return;
+
+      const search = (document.getElementById('filter-cattle-search').value || '').toLowerCase().trim();
+      const fSex = document.getElementById('filter-cattle-sex').value;
+      const fStatus = document.getElementById('filter-cattle-status').value;
+
+      const filtered = appState.cattle.filter(function (c) {
+        if (fSex !== 'Todos' && c.sex !== fSex) return false;
+        if (fStatus !== 'Todos' && c.status !== fStatus) return false;
+        if (search) {
+          const text = `${c.tag} ${c.category}`.toLowerCase();
+          if (!text.includes(search)) return false;
+        }
+        return true;
+      });
+
+      if (appState.cattle.length === 0) {
+        emptyEl.style.display = 'flex';
+        wrapEl.style.display = 'none';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      wrapEl.style.display = 'block';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: var(--space-lg);">Nenhum animal encontrado com os filtros selecionados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function (c) {
+        const m = calcCattleMetrics(c);
+        const statusCls = c.status === 'Ativo' ? 'pill-green' : (c.status === 'Vendido' ? 'pill-ochre' : 'pill-red');
+        return `
+          <tr>
+            <td><strong>${escapeHTML(c.tag)}</strong></td>
+            <td>${escapeHTML(formatDateBR(c.entryDate))}</td>
+            <td>${escapeHTML(c.sex)}</td>
+            <td>${escapeHTML(c.category)}</td>
+            <td class="num">${formatNum(c.initialWeight, 1)} kg</td>
+            <td class="num">${formatNum(c.currentWeight, 1)} kg</td>
+            <td class="num"><strong>${formatNum(m.gain, 1)} kg</strong></td>
+            <td class="num">${formatNum(m.gmd, 3)}</td>
+            <td class="num">${m.days}</td>
+            <td><span class="pill ${statusCls}">${escapeHTML(c.status)}</span></td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="editCattleRecord('${escapeHTML(c.id)}')">Editar</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteCattleRecord('${escapeHTML(c.id)}', this)">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 3. CUSTOS DE RAÇÃO & NOMES PERSONALIZÁVEIS
+    // =========================================================================
+    async function addFeedType() {
+      const input = document.getElementById('new-feed-type-name');
+      const errEl = document.getElementById('feed-type-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+      if (!input) return;
+
+      const name = input.value.trim();
+      if (!name) {
+        if (errEl) {
+          errEl.textContent = `Digite um nome para o tipo de ração (ex: Sal Mineral, Ração 18%).`;
+          errEl.classList.add('is-visible');
+        }
+        return;
+      }
+
+      const exists = appState.feedTypes.some(function (t) { return t.toLowerCase() === name.toLowerCase(); });
+      if (exists) {
+        if (errEl) {
+          errEl.textContent = `Esse nome de ração já está cadastrado.`;
+          errEl.classList.add('is-visible');
+        }
+        return;
+      }
+
+      appState.feedTypes.push(name);
+      input.value = '';
+      renderFeedTypesManager();
+      await persistState(`Tipo de ração "${name}" cadastrado!`);
+    }
+
+    async function renameFeedType(index, btn) {
+      const chip = btn ? btn.closest('.feed-chip') : null;
+      if (!chip) return;
+      const oldName = appState.feedTypes[index];
+      const existingInput = chip.querySelector('.feed-chip-input');
+
+      if (!existingInput) {
+        const labelSpan = chip.querySelector('.feed-chip-name');
+        if (labelSpan) {
+          labelSpan.innerHTML = `<input type="text" class="feed-chip-input" value="${escapeHTML(oldName)}" aria-label="Novo nome da ração">`;
+          const inp = labelSpan.querySelector('input');
+          if (inp) inp.focus();
+        }
+        btn.textContent = `Salvar`;
+        return;
+      }
+
+      const newName = existingInput.value.trim();
+      if (!newName) {
+        renderFeedTypesManager();
+        return;
+      }
+
+      appState.feedTypes[index] = newName;
+      appState.feedRecords.forEach(function (r) {
+        if (r.feedName === oldName) r.feedName = newName;
+      });
+      renderAll();
+      await persistState(`Ração renomeada de "${oldName}" para "${newName}".`);
+    }
+
+    async function removeFeedType(index, btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.className = `btn btn-sm btn-danger-armed`;
+        btn.textContent = `Confirmar`;
+        setTimeout(function () {
+          if (btn && document.body.contains(btn) && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.className = `btn btn-sm btn-danger-ghost`;
+            btn.textContent = `Remover`;
+          }
+        }, 3500);
+        return;
+      }
+      const removed = appState.feedTypes.splice(index, 1)[0];
+      renderFeedTypesManager();
+      await persistState(`Tipo "${removed}" removido da lista de opções.`);
+    }
+
+    function renderFeedTypesManager() {
+      const listEl = document.getElementById('feed-types-list');
+      const selectEl = document.getElementById('feed-type-select');
+      const filterEl = document.getElementById('filter-feed-type');
+
+      if (listEl) {
+        if (appState.feedTypes.length === 0) {
+          listEl.innerHTML = `<span style="color: var(--on-surface-variant); font-size: 0.875rem;">Nenhum tipo personalizado salvo ainda. Adicione acima ou digite diretamente no formulário abaixo.</span>`;
+        } else {
+          listEl.innerHTML = appState.feedTypes.map(function (name, idx) {
+            return `
+              <div class="feed-chip">
+                <span class="feed-chip-name">${escapeHTML(name)}</span>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="renameFeedType(${idx}, this)">Renomear</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" onclick="removeFeedType(${idx}, this)">Remover</button>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (selectEl) {
+        const cur = selectEl.value;
+        selectEl.innerHTML = `<option value="">Selecione ou digite ao lado</option>` +
+          appState.feedTypes.map(function (name) {
+            return `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`;
+          }).join('');
+        if (appState.feedTypes.includes(cur)) selectEl.value = cur;
+      }
+
+      if (filterEl) {
+        const curFilter = filterEl.value || 'Todos';
+        const allNamesSet = new Set(appState.feedTypes);
+        appState.feedRecords.forEach(function (r) {
+          if (r.feedName) allNamesSet.add(r.feedName);
+        });
+        const allNames = Array.from(allNamesSet);
+        filterEl.innerHTML = `<option value="Todos">Todos</option>` +
+          allNames.map(function (name) {
+            return `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`;
+          }).join('');
+        if (allNames.includes(curFilter)) filterEl.value = curFilter;
+      }
+    }
+
+    function handleFeedSelectChange() {
+      const sel = document.getElementById('feed-type-select');
+      const customInp = document.getElementById('feed-type-custom');
+      if (sel && customInp && sel.value) {
+        customInp.value = sel.value;
+      }
+    }
+
+    function updateFeedPreview() {
+      const qty = Number((document.getElementById('feed-qty') || {}).value) || 0;
+      const price = Number((document.getElementById('feed-price') || {}).value) || 0;
+      const animals = Number((document.getElementById('feed-animals') || {}).value) || 0;
+      const total = qty * price;
+      const perHead = animals > 0 ? total / animals : 0;
+
+      const tEl = document.getElementById('feed-preview-total');
+      const pEl = document.getElementById('feed-preview-per-head');
+      if (tEl) tEl.textContent = formatBRL(total);
+      if (pEl) pEl.textContent = formatBRL(perHead);
+    }
+
+    async function saveFeedRecord(event) {
+      event.preventDefault();
+      const errEl = document.getElementById('feed-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+
+      const editId = document.getElementById('feed-edit-id').value;
+      const date = document.getElementById('feed-date').value;
+      const feedName = document.getElementById('feed-type-custom').value.trim();
+      const qty = parseFloat(document.getElementById('feed-qty').value);
+      const pricePerKg = parseFloat(document.getElementById('feed-price').value);
+      const animals = parseInt(document.getElementById('feed-animals').value, 10);
+
+      if (!date || !feedName || isNaN(qty) || qty <= 0 || isNaN(pricePerKg) || pricePerKg < 0 || isNaN(animals) || animals < 1) {
+        if (errEl) {
+          errEl.textContent = `Informe a Data, o Nome da Ração, Quantidade (> 0), Preço por kg e Nº de Animais (mínimo 1).`;
+          errEl.classList.add('is-visible');
+        }
+        return;
+      }
+
+      // Auto-register custom feed name if not yet in catalog
+      const alreadyExists = appState.feedTypes.some(function (t) { return t.toLowerCase() === feedName.toLowerCase(); });
+      if (!alreadyExists) {
+        appState.feedTypes.push(feedName);
+      }
+
+      if (editId) {
+        const idx = appState.feedRecords.findIndex(function (r) { return r.id === editId; });
+        if (idx !== -1) {
+          appState.feedRecords[idx] = { id: editId, date, feedName, qty, pricePerKg, animals };
+        }
+      } else {
+        appState.feedRecords.unshift({
+          id: generateId('racao'),
+          date,
+          feedName,
+          qty,
+          pricePerKg,
+          animals
+        });
+      }
+
+      resetFeedForm();
+      renderAll();
+      await persistState(editId ? `Registro de ração atualizado!` : `Custo de ração registrado!`);
+    }
+
+    function editFeedRecord(id) {
+      const item = appState.feedRecords.find(function (r) { return r.id === id; });
+      if (!item) return;
+      document.getElementById('feed-edit-id').value = item.id;
+      document.getElementById('feed-date').value = item.date;
+      document.getElementById('feed-type-custom').value = item.feedName;
+      document.getElementById('feed-qty').value = item.qty;
+      document.getElementById('feed-price').value = item.pricePerKg;
+      document.getElementById('feed-animals').value = item.animals;
+      const sel = document.getElementById('feed-type-select');
+      if (sel && appState.feedTypes.includes(item.feedName)) sel.value = item.feedName;
+
+      const submitBtn = document.getElementById('feed-submit-btn');
+      const cancelBtn = document.getElementById('feed-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="check" aria-hidden="true"></i><span>Salvar Alterações</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+      updateFeedPreview();
+      refreshIcons();
+      document.getElementById('feed-type-custom').focus();
+    }
+
+    function resetFeedForm() {
+      const form = document.getElementById('feed-form');
+      if (form) form.reset();
+      document.getElementById('feed-edit-id').value = '';
+      document.getElementById('feed-date').value = getTodayISO();
+      const submitBtn = document.getElementById('feed-submit-btn');
+      const cancelBtn = document.getElementById('feed-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="plus-circle" aria-hidden="true"></i><span>Registrar Custo de Ração</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'none';
+      const errEl = document.getElementById('feed-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+      updateFeedPreview();
+      refreshIcons();
+    }
+
+    async function deleteFeedRecord(id, btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.className = `btn btn-sm btn-danger-armed`;
+        btn.textContent = `Confirmar`;
+        setTimeout(function () {
+          if (btn && document.body.contains(btn) && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.className = `btn btn-sm btn-danger-ghost`;
+            btn.textContent = `Excluir`;
+          }
+        }, 3500);
+        return;
+      }
+      appState.feedRecords = appState.feedRecords.filter(function (r) { return r.id !== id; });
+      renderAll();
+      await persistState(`Lançamento de ração removido.`);
+    }
+
+    function renderFeedTable() {
+      const emptyEl = document.getElementById('feed-empty');
+      const wrapEl = document.getElementById('feed-table-wrap');
+      const tbody = document.getElementById('feed-tbody');
+      if (!tbody || !emptyEl || !wrapEl) return;
+
+      const filterType = document.getElementById('filter-feed-type').value || 'Todos';
+      const filtered = appState.feedRecords.filter(function (r) {
+        return filterType === 'Todos' || r.feedName === filterType;
+      });
+
+      if (appState.feedRecords.length === 0) {
+        emptyEl.style.display = 'flex';
+        wrapEl.style.display = 'none';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      wrapEl.style.display = 'block';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: var(--space-lg);">Nenhum registro encontrado para este tipo de ração.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function (r) {
+        const total = (Number(r.qty) || 0) * (Number(r.pricePerKg) || 0);
+        const perHead = r.animals > 0 ? total / r.animals : 0;
+        return `
+          <tr>
+            <td>${escapeHTML(formatDateBR(r.date))}</td>
+            <td><strong>${escapeHTML(r.feedName)}</strong></td>
+            <td class="num">${formatNum(r.qty, 1)} kg</td>
+            <td class="num">${formatBRL(r.pricePerKg)}</td>
+            <td class="num">${r.animals}</td>
+            <td class="num"><strong>${formatBRL(total)}</strong></td>
+            <td class="num">${formatBRL(perHead)}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="editFeedRecord('${escapeHTML(r.id)}')">Editar</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteFeedRecord('${escapeHTML(r.id)}', this)">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. DESPESAS DA FAZENDA
+    // =========================================================================
+    async function saveExpenseRecord(event) {
+      event.preventDefault();
+      const errEl = document.getElementById('expense-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+
+      const editId = document.getElementById('expense-edit-id').value;
+      const date = document.getElementById('expense-date').value;
+      const category = document.getElementById('expense-category').value;
+      const desc = document.getElementById('expense-desc').value.trim();
+      const value = parseFloat(document.getElementById('expense-value').value);
+      const status = document.getElementById('expense-status').value;
+
+      if (!date || !desc || isNaN(value) || value <= 0) {
+        if (errEl) {
+          errEl.textContent = `Preencha a Data, a Descrição e um Valor maior que zero.`;
+          errEl.classList.add('is-visible');
+        }
+        return;
+      }
+
+      if (editId) {
+        const idx = appState.expenses.findIndex(function (e) { return e.id === editId; });
+        if (idx !== -1) {
+          appState.expenses[idx] = { id: editId, date, category, desc, value, status };
+        }
+      } else {
+        appState.expenses.unshift({
+          id: generateId('desp'),
+          date,
+          category,
+          desc,
+          value,
+          status
+        });
+      }
+
+      resetExpenseForm();
+      renderAll();
+      await persistState(editId ? `Despesa atualizada!` : `Despesa adicionada!`);
+    }
+
+    function editExpenseRecord(id) {
+      const item = appState.expenses.find(function (e) { return e.id === id; });
+      if (!item) return;
+      document.getElementById('expense-edit-id').value = item.id;
+      document.getElementById('expense-date').value = item.date;
+      document.getElementById('expense-category').value = item.category;
+      document.getElementById('expense-desc').value = item.desc;
+      document.getElementById('expense-value').value = item.value;
+      document.getElementById('expense-status').value = item.status;
+
+      const submitBtn = document.getElementById('expense-submit-btn');
+      const cancelBtn = document.getElementById('expense-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="check" aria-hidden="true"></i><span>Salvar Alterações</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+      refreshIcons();
+      document.getElementById('expense-desc').focus();
+    }
+
+    function resetExpenseForm() {
+      const form = document.getElementById('expense-form');
+      if (form) form.reset();
+      document.getElementById('expense-edit-id').value = '';
+      document.getElementById('expense-date').value = getTodayISO();
+      const submitBtn = document.getElementById('expense-submit-btn');
+      const cancelBtn = document.getElementById('expense-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="plus-circle" aria-hidden="true"></i><span>Adicionar Despesa</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'none';
+      const errEl = document.getElementById('expense-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+      refreshIcons();
+    }
+
+    async function toggleExpensePayment(id) {
+      const item = appState.expenses.find(function (e) { return e.id === id; });
+      if (!item) return;
+      item.status = item.status === 'Pago' ? 'Pendente' : 'Pago';
+      renderAll();
+      await persistState(`Status alterado para ${item.status}.`);
+    }
+
+    async function deleteExpenseRecord(id, btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.className = `btn btn-sm btn-danger-armed`;
+        btn.textContent = `Confirmar`;
+        setTimeout(function () {
+          if (btn && document.body.contains(btn) && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.className = `btn btn-sm btn-danger-ghost`;
+            btn.textContent = `Excluir`;
+          }
+        }, 3500);
+        return;
+      }
+      appState.expenses = appState.expenses.filter(function (e) { return e.id !== id; });
+      renderAll();
+      await persistState(`Despesa removida.`);
+    }
+
+    function renderExpenseTable() {
+      const emptyEl = document.getElementById('expense-empty');
+      const wrapEl = document.getElementById('expense-table-wrap');
+      const tbody = document.getElementById('expense-tbody');
+      if (!tbody || !emptyEl || !wrapEl) return;
+
+      let sumTotal = 0;
+      let sumPaid = 0;
+      let sumPending = 0;
+      appState.expenses.forEach(function (e) {
+        const v = Number(e.value) || 0;
+        sumTotal += v;
+        if (e.status === 'Pago') sumPaid += v;
+        else sumPending += v;
+      });
+      document.getElementById('exp-sum-total').textContent = formatBRL(sumTotal);
+      document.getElementById('exp-sum-paid').textContent = formatBRL(sumPaid);
+      document.getElementById('exp-sum-pending').textContent = formatBRL(sumPending);
+
+      const fCat = document.getElementById('filter-expense-cat').value;
+      const fStatus = document.getElementById('filter-expense-status').value;
+
+      const filtered = appState.expenses.filter(function (e) {
+        if (fCat !== 'Todas' && e.category !== fCat) return false;
+        if (fStatus !== 'Todos' && e.status !== fStatus) return false;
+        return true;
+      });
+
+      if (appState.expenses.length === 0) {
+        emptyEl.style.display = 'flex';
+        wrapEl.style.display = 'none';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      wrapEl.style.display = 'block';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: var(--space-lg);">Nenhuma despesa encontrada com os filtros selecionados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function (e) {
+        const pillCls = e.status === 'Pago' ? 'pill-green' : 'pill-ochre';
+        return `
+          <tr>
+            <td>${escapeHTML(formatDateBR(e.date))}</td>
+            <td><span class="pill pill-slate">${escapeHTML(e.category)}</span></td>
+            <td><strong>${escapeHTML(e.desc)}</strong></td>
+            <td class="num"><strong>${formatBRL(e.value)}</strong></td>
+            <td>
+              <button type="button" class="pill pill-btn ${pillCls}" title="Clique para alternar Pago/Pendente" onclick="toggleExpensePayment('${escapeHTML(e.id)}')">
+                ${escapeHTML(e.status)}
+              </button>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="editExpenseRecord('${escapeHTML(e.id)}')">Editar</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteExpenseRecord('${escapeHTML(e.id)}', this)">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. COMPRA E VENDA DE ANIMAIS
+    // =========================================================================
+    function updateTradePreview() {
+      const typeEl = document.getElementById('trade-type');
+      const costWrap = document.getElementById('trade-cost-basis-wrap');
+      const tradeType = typeEl ? typeEl.value : 'Compra';
+      if (costWrap) {
+        costWrap.style.display = tradeType === 'Venda' ? 'flex' : 'none';
+      }
+
+      const sample = {
+        type: tradeType,
+        heads: Number((document.getElementById('trade-heads') || {}).value) || 1,
+        freightType: (document.getElementById('trade-freight-type') || {}).value || 'FOB',
+        freightVal: Number((document.getElementById('trade-freight-val') || {}).value) || 0,
+        commission: Number((document.getElementById('trade-commission') || {}).value) || 0,
+        grossWeight: Number((document.getElementById('trade-gross-weight') || {}).value) || 0,
+        shrinkPct: Number((document.getElementById('trade-shrink') || {}).value) || 0,
+        arrobaBase: Number((document.getElementById('trade-arroba-base') || {}).value) || 30,
+        totalValue: Number((document.getElementById('trade-total-value') || {}).value) || 0,
+        costBasis: Number((document.getElementById('trade-cost-basis') || {}).value) || 0
+      };
+
+      const m = calcTradeMetrics(sample);
+
+      document.getElementById('trade-preview-net-kg').textContent = `${formatNum(m.netKg, 1)} kg`;
+      document.getElementById('trade-preview-net-arroba').textContent = `${formatNum(m.netArrobas, 2)} @`;
+      document.getElementById('trade-preview-per-arroba').textContent = `${formatBRL(m.valuePerArroba)}/@`;
+      document.getElementById('trade-preview-per-kg').textContent = `${formatBRL(m.valuePerKg)}/kg`;
+
+      const lblNet = document.getElementById('trade-preview-net-lbl');
+      const lblMargin = document.getElementById('trade-preview-margin-lbl');
+      if (tradeType === 'Venda') {
+        if (lblNet) lblNet.textContent = sample.costBasis > 0 ? `Lucro Líquido da Venda` : `Receita Líquida (após frete/com.)`;
+        if (lblMargin) lblMargin.textContent = sample.costBasis > 0 ? `Margem Líquida por Arroba` : `Receita Líquida / @`;
+      } else {
+        if (lblNet) lblNet.textContent = `Custo Total Efetivo`;
+        if (lblMargin) lblMargin.textContent = `Custo Efetivo / @`;
+      }
+      document.getElementById('trade-preview-net-result').textContent = formatBRL(m.netResult);
+      document.getElementById('trade-preview-margin-arroba').textContent = `${formatBRL(m.marginPerArroba)}/@`;
+    }
+
+    async function saveTradeRecord(event) {
+      event.preventDefault();
+      const errEl = document.getElementById('trade-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+
+      const editId = document.getElementById('trade-edit-id').value;
+      const date = document.getElementById('trade-date').value;
+      const type = document.getElementById('trade-type').value;
+      const heads = parseInt(document.getElementById('trade-heads').value, 10);
+      const catSex = document.getElementById('trade-cat-sex').value.trim();
+      const breed = document.getElementById('trade-breed').value.trim();
+      const age = document.getElementById('trade-age').value.trim();
+      const gta = document.getElementById('trade-gta').value.trim();
+      const nfe = document.getElementById('trade-nfe').value.trim();
+      const freightType = document.getElementById('trade-freight-type').value;
+      const freightVal = parseFloat(document.getElementById('trade-freight-val').value) || 0;
+      const commission = parseFloat(document.getElementById('trade-commission').value) || 0;
+      const grossWeight = parseFloat(document.getElementById('trade-gross-weight').value);
+      const shrinkPct = parseFloat(document.getElementById('trade-shrink').value) || 0;
+      const arrobaBase = parseInt(document.getElementById('trade-arroba-base').value, 10) || 30;
+      const totalValue = parseFloat(document.getElementById('trade-total-value').value);
+      const costBasis = type === 'Venda' ? (parseFloat(document.getElementById('trade-cost-basis').value) || 0) : 0;
+
+      if (!date || isNaN(heads) || heads < 1 || !catSex || isNaN(grossWeight) || grossWeight <= 0 || isNaN(totalValue) || totalValue <= 0) {
+        if (errEl) {
+          errEl.textContent = `Preencha Data, Nº de Cabeças, Categoria/Sexo, Peso Bruto (> 0) e Valor Total (> 0).`;
+          errEl.classList.add('is-visible');
+        }
+        return;
+      }
+
+      const record = {
+        id: editId || generateId('neg'),
+        date,
+        type,
+        heads,
+        catSex,
+        breed,
+        age,
+        gta,
+        nfe,
+        freightType,
+        freightVal,
+        commission,
+        grossWeight,
+        shrinkPct,
+        arrobaBase,
+        totalValue,
+        costBasis
+      };
+
+      if (editId) {
+        const idx = appState.trades.findIndex(function (t) { return t.id === editId; });
+        if (idx !== -1) appState.trades[idx] = record;
+      } else {
+        appState.trades.unshift(record);
+      }
+
+      resetTradeForm();
+      renderAll();
+      await persistState(editId ? `Negociação atualizada!` : `${type} registrada com sucesso!`);
+    }
+
+    function editTradeRecord(id) {
+      const t = appState.trades.find(function (item) { return item.id === id; });
+      if (!t) return;
+      document.getElementById('trade-edit-id').value = t.id;
+      document.getElementById('trade-date').value = t.date;
+      document.getElementById('trade-type').value = t.type;
+      document.getElementById('trade-heads').value = t.heads;
+      document.getElementById('trade-cat-sex').value = t.catSex;
+      document.getElementById('trade-breed').value = t.breed || '';
+      document.getElementById('trade-age').value = t.age || '';
+      document.getElementById('trade-gta').value = t.gta || '';
+      document.getElementById('trade-nfe').value = t.nfe || '';
+      document.getElementById('trade-freight-type').value = t.freightType || 'FOB';
+      document.getElementById('trade-freight-val').value = t.freightVal || 0;
+      document.getElementById('trade-commission').value = t.commission || 0;
+      document.getElementById('trade-gross-weight').value = t.grossWeight;
+      document.getElementById('trade-shrink').value = t.shrinkPct || 0;
+      document.getElementById('trade-arroba-base').value = String(t.arrobaBase || 30);
+      document.getElementById('trade-total-value').value = t.totalValue;
+      document.getElementById('trade-cost-basis').value = t.costBasis || '';
+
+      const submitBtn = document.getElementById('trade-submit-btn');
+      const cancelBtn = document.getElementById('trade-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="check" aria-hidden="true"></i><span>Salvar Alterações</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+      updateTradePreview();
+      refreshIcons();
+      document.getElementById('trade-cat-sex').focus();
+    }
+
+    function resetTradeForm() {
+      const form = document.getElementById('trade-form');
+      if (form) form.reset();
+      document.getElementById('trade-edit-id').value = '';
+      document.getElementById('trade-date').value = getTodayISO();
+      document.getElementById('trade-freight-val').value = '0';
+      document.getElementById('trade-commission').value = '0';
+      document.getElementById('trade-shrink').value = '0';
+      document.getElementById('trade-arroba-base').value = '30';
+      const submitBtn = document.getElementById('trade-submit-btn');
+      const cancelBtn = document.getElementById('trade-cancel-btn');
+      if (submitBtn) submitBtn.innerHTML = `<i data-lucide="plus-circle" aria-hidden="true"></i><span>Registrar Negociação</span>`;
+      if (cancelBtn) cancelBtn.style.display = 'none';
+      const errEl = document.getElementById('trade-form-error');
+      if (errEl) { errEl.classList.remove('is-visible'); errEl.textContent = ''; }
+      updateTradePreview();
+      refreshIcons();
+    }
+
+    async function deleteTradeRecord(id, btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.className = `btn btn-sm btn-danger-armed`;
+        btn.textContent = `Confirmar`;
+        setTimeout(function () {
+          if (btn && document.body.contains(btn) && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.className = `btn btn-sm btn-danger-ghost`;
+            btn.textContent = `Excluir`;
+          }
+        }, 3500);
+        return;
+      }
+      appState.trades = appState.trades.filter(function (t) { return t.id !== id; });
+      renderAll();
+      await persistState(`Negociação removida.`);
+    }
+
+    function renderTradeTable() {
+      const emptyEl = document.getElementById('trade-empty');
+      const wrapEl = document.getElementById('trade-table-wrap');
+      const tbody = document.getElementById('trade-tbody');
+      if (!tbody || !emptyEl || !wrapEl) return;
+
+      let totalBuys = 0;
+      let totalSales = 0;
+      let buyArrobaSum = 0;
+      let buyArrobaVal = 0;
+      let saleArrobaSum = 0;
+      let saleArrobaVal = 0;
+
+      appState.trades.forEach(function (t) {
+        const m = calcTradeMetrics(t);
+        if (t.type === 'Compra') {
+          totalBuys += Number(t.totalValue) || 0;
+          buyArrobaSum += m.netArrobas;
+          buyArrobaVal += Number(t.totalValue) || 0;
+        } else {
+          totalSales += Number(t.totalValue) || 0;
+          saleArrobaSum += m.netArrobas;
+          saleArrobaVal += Number(t.totalValue) || 0;
+        }
+      });
+
+      document.getElementById('trade-sum-buys').textContent = formatBRL(totalBuys);
+      document.getElementById('trade-sum-sales').textContent = formatBRL(totalSales);
+      document.getElementById('trade-avg-buy-arroba').textContent = formatBRL(buyArrobaSum > 0 ? buyArrobaVal / buyArrobaSum : 0);
+      document.getElementById('trade-avg-sale-arroba').textContent = formatBRL(saleArrobaSum > 0 ? saleArrobaVal / saleArrobaSum : 0);
+
+      const fType = document.getElementById('filter-trade-type').value;
+      const filtered = appState.trades.filter(function (t) {
+        return fType === 'Todos' || t.type === fType;
+      });
+
+      if (appState.trades.length === 0) {
+        emptyEl.style.display = 'flex';
+        wrapEl.style.display = 'none';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      wrapEl.style.display = 'block';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding: var(--space-lg);">Nenhuma operação encontrada neste filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function (t) {
+        const m = calcTradeMetrics(t);
+        const typeCls = t.type === 'Venda' ? 'pill-green' : 'pill-ochre';
+        const resultLabel = t.type === 'Venda'
+          ? (t.costBasis > 0 ? `Lucro: ${formatBRL(m.netResult)}` : `Líq.: ${formatBRL(m.netResult)}`)
+          : `Efet.: ${formatBRL(m.netResult)}`;
+        return `
+          <tr>
+            <td>${escapeHTML(formatDateBR(t.date))}</td>
+            <td><span class="pill ${typeCls}">${escapeHTML(t.type)}</span></td>
+            <td class="num"><strong>${t.heads}</strong></td>
+            <td>
+              <strong>${escapeHTML(t.catSex)}</strong><br>
+              <small style="color: var(--on-surface-variant);">
+                ${escapeHTML(t.breed || 'Raça n/i')} · ${escapeHTML(t.age || 'Idade n/i')}
+              </small>
+            </td>
+            <td>
+              <small>GTA: ${escapeHTML(t.gta || '—')}</small><br>
+              <small>NF-e: ${escapeHTML(t.nfe || '—')}</small>
+            </td>
+            <td>
+              <small>${escapeHTML(t.freightType)}: ${formatBRL(t.freightVal)}</small><br>
+              <small>Com.: ${formatBRL(t.commission)}</small>
+            </td>
+            <td class="num">
+              ${formatNum(t.grossWeight, 1)} kg<br>
+              <small>-${formatNum(t.shrinkPct, 1)}%</small>
+            </td>
+            <td class="num">
+              <strong>${formatNum(m.netKg, 1)} kg</strong><br>
+              <small>${formatNum(m.netArrobas, 2)} @ (${t.arrobaBase}kg)</small>
+            </td>
+            <td class="num"><strong>${formatBRL(t.totalValue)}</strong></td>
+            <td class="num">
+              <strong>${formatBRL(m.valuePerArroba)}/@</strong><br>
+              <small>${formatBRL(m.valuePerKg)}/kg</small>
+            </td>
+            <td class="num">
+              <strong>${resultLabel}</strong><br>
+              <small>${formatBRL(m.marginPerArroba)}/@</small>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="editTradeRecord('${escapeHTML(t.id)}')">Editar</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteTradeRecord('${escapeHTML(t.id)}', this)">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // EXPORT & IMPORT (JSON, CSV/EXCEL, PDF)
+    // =========================================================================
+    function downloadFile(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: 'UTF-8',
+          filename: filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: `${contentType};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportBackupJSON() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      const stamp = getTodayISO();
+      downloadFile(jsonStr, 'text/plain', `fazenda_carequinha_backup_${stamp}.json`);
+      showToast(`Backup JSON exportado com sucesso!`, 'success');
+    }
+
+    function triggerImportJSON() {
+      const input = document.getElementById('import-json-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    async function handleImportJSON(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.cattle) && !Array.isArray(parsed.feedRecords) && !Array.isArray(parsed.expenses) && !Array.isArray(parsed.trades))) {
+          showToast(`Arquivo JSON inválido ou incompatível com a Fazenda Carequinha de Jesus.`, 'error');
+          return;
+        }
+        appState = normalizeLoadedState(parsed);
+        renderAll();
+        await persistState(`Backup JSON importado e salvo (${appState.cattle.length} animais, ${appState.feedRecords.length} rações, ${appState.expenses.length} despesas, ${appState.trades.length} negociações).`);
+      } catch (err) {
+        console.error('Erro ao importar JSON:', err);
+        showToast(`Não foi possível ler o arquivo JSON selecionado.`, 'error');
+      }
+    }
+
+    function csvEscape(val) {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function exportCSV() {
+      const s = computeDashboardStats();
+      const lines = [];
+      const sep = ';';
+
+      lines.push(csvEscape(`FAZENDA CAREQUINHA DE JESUS - RELATÓRIO CONSOLIDADO`));
+      lines.push([`Gerado em`, formatDateBR(getTodayISO())].map(csvEscape).join(sep));
+      lines.push('');
+
+      // Section 1: KPI Summary
+      lines.push(csvEscape(`=== RESUMO GERAL (KPIs) ===`));
+      lines.push([`Indicador`, `Valor`].map(csvEscape).join(sep));
+      lines.push([`Total Cabeças Ativas`, s.activeCount].map(csvEscape).join(sep));
+      lines.push([`Machos Ativos`, s.males].map(csvEscape).join(sep));
+      lines.push([`Fêmeas Ativas`, s.females].map(csvEscape).join(sep));
+      lines.push([`Média de GMD (kg/dia)`, formatNum(s.avgGmd, 3)].map(csvEscape).join(sep));
+      lines.push([`Custo Total com Ração (R$)`, formatNum(s.totalFeedCost, 2)].map(csvEscape).join(sep));
+      lines.push([`Custo Diário por Cabeça (R$)`, formatNum(s.avgDailyPerHead, 2)].map(csvEscape).join(sep));
+      lines.push([`Despesas Gerais (R$)`, formatNum(s.totalExpenses, 2)].map(csvEscape).join(sep));
+      lines.push([`Faturamento Líquido de Vendas (R$)`, formatNum(s.totalRevenue, 2)].map(csvEscape).join(sep));
+      lines.push([`Lucro Líquido Geral (R$)`, formatNum(s.netProfit, 2)].map(csvEscape).join(sep));
+      lines.push('');
+
+      // Section 2: Cattle
+      lines.push(csvEscape(`=== CONTROLE DE GADO ===`));
+      lines.push([`ID/Brinco`, `Data Entrada`, `Sexo`, `Categoria`, `Peso Inicial (kg)`, `Peso Atual (kg)`, `Ganho Total (kg)`, `GMD (kg/dia)`, `Dias`, `Status`].map(csvEscape).join(sep));
+      appState.cattle.forEach(function (c) {
+        const m = calcCattleMetrics(c);
+        lines.push([
+          c.tag, formatDateBR(c.entryDate), c.sex, c.category,
+          formatNum(c.initialWeight, 1), formatNum(c.currentWeight, 1),
+          formatNum(m.gain, 1), formatNum(m.gmd, 3), m.days, c.status
+        ].map(csvEscape).join(sep));
+      });
+      lines.push('');
+
+      // Section 3: Feed
+      lines.push(csvEscape(`=== CUSTOS DE RAÇÃO ===`));
+      lines.push([`Data`, `Tipo/Nome da Ração`, `Quantidade (kg)`, `Preço por kg (R$)`, `Animais Alimentados`, `Custo Total Diário (R$)`, `Custo Diário/Cabeça (R$)`].map(csvEscape).join(sep));
+      appState.feedRecords.forEach(function (r) {
+        const total = (Number(r.qty) || 0) * (Number(r.pricePerKg) || 0);
+        const perHead = r.animals > 0 ? total / r.animals : 0;
+        lines.push([
+          formatDateBR(r.date), r.feedName, formatNum(r.qty, 1), formatNum(r.pricePerKg, 2),
+          r.animals, formatNum(total, 2), formatNum(perHead, 2)
+        ].map(csvEscape).join(sep));
+      });
+      lines.push('');
+
+      // Section 4: Expenses
+      lines.push(csvEscape(`=== DESPESAS DA FAZENDA ===`));
+      lines.push([`Data`, `Categoria`, `Descrição`, `Valor (R$)`, `Status`].map(csvEscape).join(sep));
+      appState.expenses.forEach(function (e) {
+        lines.push([
+          formatDateBR(e.date), e.category, e.desc, formatNum(e.value, 2), e.status
+        ].map(csvEscape).join(sep));
+      });
+      lines.push('');
+
+      // Section 5: Trades
+      lines.push(csvEscape(`=== COMPRA E VENDA DE ANIMAIS ===`));
+      lines.push([
+        `Data`, `Tipo`, `Cabeças`, `Categoria/Sexo`, `Raça`, `Dentição/Idade`,
+        `GTA`, `NF-e`, `Frete`, `Valor Frete (R$)`, `Comissão (R$)`,
+        `Peso Bruto (kg)`, `Quebra (%)`, `Peso Líquido (kg)`, `Peso Líquido (@)`,
+        `Base (@)`, `Valor Total (R$)`, `Valor/@ (R$)`, `Valor/kg (R$)`,
+        `Resultado Líquido (R$)`, `Margem ou Custo/@ (R$)`
+      ].map(csvEscape).join(sep));
+      appState.trades.forEach(function (t) {
+        const m = calcTradeMetrics(t);
+        lines.push([
+          formatDateBR(t.date), t.type, t.heads, t.catSex, t.breed, t.age,
+          t.gta, t.nfe, t.freightType, formatNum(t.freightVal, 2), formatNum(t.commission, 2),
+          formatNum(t.grossWeight, 1), formatNum(t.shrinkPct, 1), formatNum(m.netKg, 1), formatNum(m.netArrobas, 2),
+          `${t.arrobaBase}kg`, formatNum(t.totalValue, 2), formatNum(m.valuePerArroba, 2), formatNum(m.valuePerKg, 2),
+          formatNum(m.netResult, 2), formatNum(m.marginPerArroba, 2)
+        ].map(csvEscape).join(sep));
+      });
+
+      const bom = '\uFEFF';
+      downloadFile(bom + lines.join('\r\n'), 'text/csv', `fazenda_carequinha_planilha_${getTodayISO()}.csv`);
+      showToast(`Planilha CSV/Excel exportada com todas as seções!`, 'success');
+    }
+
+    function buildPrintReportHTML() {
+      const s = computeDashboardStats();
+      const cattleRows = appState.cattle.length === 0
+        ? `<tr><td colspan="8">Nenhum animal registrado.</td></tr>`
+        : appState.cattle.map(function (c) {
+            const m = calcCattleMetrics(c);
+            return `<tr>
+              <td>${escapeHTML(c.tag)}</td><td>${formatDateBR(c.entryDate)}</td><td>${escapeHTML(c.sex)}</td>
+              <td>${escapeHTML(c.category)}</td><td class="num">${formatNum(c.initialWeight, 1)}</td>
+              <td class="num">${formatNum(c.currentWeight, 1)}</td><td class="num">${formatNum(m.gmd, 3)}</td>
+              <td>${escapeHTML(c.status)}</td>
+            </tr>`;
+          }).join('');
+
+      const feedRows = appState.feedRecords.length === 0
+        ? `<tr><td colspan="6">Nenhum registro de ração.</td></tr>`
+        : appState.feedRecords.map(function (r) {
+            const total = (Number(r.qty) || 0) * (Number(r.pricePerKg) || 0);
+            const perHead = r.animals > 0 ? total / r.animals : 0;
+            return `<tr>
+              <td>${formatDateBR(r.date)}</td><td>${escapeHTML(r.feedName)}</td>
+              <td class="num">${formatNum(r.qty, 1)} kg</td><td class="num">${r.animals}</td>
+              <td class="num">${formatBRL(total)}</td><td class="num">${formatBRL(perHead)}</td>
+            </tr>`;
+          }).join('');
+
+      const expRows = appState.expenses.length === 0
+        ? `<tr><td colspan="5">Nenhuma despesa registrada.</td></tr>`
+        : appState.expenses.map(function (e) {
+            return `<tr>
+              <td>${formatDateBR(e.date)}</td><td>${escapeHTML(e.category)}</td>
+              <td>${escapeHTML(e.desc)}</td><td class="num">${formatBRL(e.value)}</td>
+              <td>${escapeHTML(e.status)}</td>
+            </tr>`;
+          }).join('');
+
+      const tradeRows = appState.trades.length === 0
+        ? `<tr><td colspan="8">Nenhuma negociação registrada.</td></tr>`
+        : appState.trades.map(function (t) {
+            const m = calcTradeMetrics(t);
+            return `<tr>
+              <td>${formatDateBR(t.date)}</td><td>${escapeHTML(t.type)}</td><td class="num">${t.heads}</td>
+              <td>${escapeHTML(t.catSex)}</td><td>${escapeHTML(t.gta || '—')} / ${escapeHTML(t.nfe || '—')}</td>
+              <td class="num">${formatNum(m.netKg, 1)} kg (${formatNum(m.netArrobas, 2)} @)</td>
+              <td class="num">${formatBRL(t.totalValue)}</td><td class="num">${formatBRL(m.valuePerArroba)}/@</td>
+            </tr>`;
+          }).join('');
+
+      return `
+        <div class="print-section">
+          <h2>Resumo Executivo — Emissão: ${formatDateBR(getTodayISO())}</h2>
+          <div class="print-kpi-grid">
+            <div class="print-kpi"><div class="lbl">Cabeças Ativas</div><div class="val">${s.activeCount} (${s.males}M / ${s.females}F)</div></div>
+            <div class="print-kpi"><div class="lbl">Média de GMD</div><div class="val">${formatNum(s.avgGmd, 3)} kg/dia</div></div>
+            <div class="print-kpi"><div class="lbl">Custo Total Ração</div><div class="val">${formatBRL(s.totalFeedCost)}</div></div>
+            <div class="print-kpi"><div class="lbl">Custo Diário/Cabeça</div><div class="val">${formatBRL(s.avgDailyPerHead)}</div></div>
+            <div class="print-kpi"><div class="lbl">Despesas Gerais</div><div class="val">${formatBRL(s.totalExpenses)}</div></div>
+            <div class="print-kpi"><div class="lbl">Faturamento Total</div><div class="val">${formatBRL(s.totalRevenue)}</div></div>
+            <div class="print-kpi"><div class="lbl">Lucro Líquido</div><div class="val">${formatBRL(s.netProfit)}</div></div>
+          </div>
+        </div>
+        <div class="print-section">
+          <h2>Controle de Gado</h2>
+          <table><thead><tr><th>Brinco</th><th>Entrada</th><th>Sexo</th><th>Categoria</th><th class="num">P. Inicial</th><th class="num">P. Atual</th><th class="num">GMD</th><th>Status</th></tr></thead><tbody>${cattleRows}</tbody></table>
+        </div>
+        <div class="print-section">
+          <h2>Custos de Ração</h2>
+          <table><thead><tr><th>Data</th><th>Ração</th><th class="num">Qtd</th><th class="num">Animais</th><th class="num">Total Diário</th><th class="num">Por Cabeça</th></tr></thead><tbody>${feedRows}</tbody></table>
+        </div>
+        <div class="print-section">
+          <h2>Despesas da Fazenda</h2>
+          <table><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th class="num">Valor</th><th>Status</th></tr></thead><tbody>${expRows}</tbody></table>
+        </div>
+        <div class="print-section">
+          <h2>Compra e Venda de Animais</h2>
+          <table><thead><tr><th>Data</th><th>Tipo</th><th class="num">Cab.</th><th>Lote</th><th>GTA / NF-e</th><th class="num">Peso Líq.</th><th class="num">Total</th><th class="num">R$/@</th></tr></thead><tbody>${tradeRows}</tbody></table>
+        </div>
+      `;
+    }
+
+    function generatePDFReport() {
+      const container = document.getElementById('print-report-container');
+      if (container) {
+        container.innerHTML = buildPrintReportHTML();
+      }
+      showToast(`Abrindo visualização de impressão / salvar como PDF…`, 'success');
+      window.print();
+    }
+
+    // =========================================================================
+    // MASTER RENDER & INIT
+    // =========================================================================
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderAll() {
+      updateTabCounts();
+      renderFeedTypesManager();
+      renderCattleTable();
+      renderFeedTable();
+      renderExpenseTable();
+      renderTradeTable();
+      renderDashboard();
+      refreshIcons();
+    }
+
+    async function initApp() {
+      const today = getTodayISO();
+      const d1 = document.getElementById('cattle-entry-date');
+      const d2 = document.getElementById('feed-date');
+      const d3 = document.getElementById('expense-date');
+      const d4 = document.getElementById('trade-date');
+      if (d1) d1.value = today;
+      if (d2) d2.value = today;
+      if (d3) d3.value = today;
+      if (d4) d4.value = today;
+
+      await loadAppState();
+      updateCattlePreview();
+      updateFeedPreview();
+      updateTradePreview();
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
